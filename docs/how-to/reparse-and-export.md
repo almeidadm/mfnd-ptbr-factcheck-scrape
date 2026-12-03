@@ -60,7 +60,7 @@ factcheck-scrape export-frame --tier open --version frame_v2_20261202
 factcheck-scrape export-frame --tier internal --version frame_v2_20261202
 ```
 
-Each export writes to `data/exports/<version>_<tier>/` (or `--out-dir`) and is **append-only**: if the target directory already exists, `export_frame()` raises `FileExistsError`.
+Each export writes to `data/exports/<version>_<tier>/` (or `--out-dir`) and is **append-only**: if the target directory already exists, `export_frame()` raises `FileExistsError`. The generated `datacard.md` records governance provenance referencing `ADR-0001`, `ADR-0004`, and `docs/COMPLIANCE.md`.
 
 ### Verify Checksums
 

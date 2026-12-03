@@ -45,6 +45,7 @@ def test_export_frame_dual_tier_and_append_only(tmp_path: Path) -> None:
         "collected_at": "2026-12-02T00:00:00+00:00",
         "body_full": "Corpo jornalístico protegido " * 20,
         "claim_reviewed_raw": "Claim protegida",
+        "author": "Redação",
         "verdict_l2": "falso",
         "cited_urls": [{"youtube_video_id": "dQw4w9WgXcQ"}],
         "media_clues": ["video"],
@@ -61,8 +62,15 @@ def test_export_frame_dual_tier_and_append_only(tmp_path: Path) -> None:
     exported_line = json.loads((open_dir / "items.jsonl").read_text(encoding="utf-8").strip())
     assert "body_full" not in exported_line
     assert "claim_reviewed_raw" not in exported_line
+    assert "author" not in exported_line
     assert exported_line["youtube_video_ids"] == ["dQw4w9WgXcQ"]
-    assert (open_dir / "datacard.md").exists()
+    datacard_path = open_dir / "datacard.md"
+    assert datacard_path.exists()
+    datacard_text = datacard_path.read_text(encoding="utf-8")
+    assert "RDP-" not in datacard_text
+    assert "ADR-0001" in datacard_text
+    assert "ADR-0004" in datacard_text
+    assert "docs/COMPLIANCE.md" in datacard_text
     assert (open_dir / "manifest.json").exists()
 
     with pytest.raises(FileExistsError):

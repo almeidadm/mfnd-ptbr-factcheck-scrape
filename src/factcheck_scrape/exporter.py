@@ -114,14 +114,17 @@ def _build_datacard(
             "",
             "## Governança e limitações",
             "",
-            "- Escopo geográfico-linguístico: 10 agências brasileiras ativas em `pt_BR` (RDP-002).",
+            (
+                "- Escopo geográfico-linguístico: 10 agências brasileiras ativas em "
+                "`pt_BR` (ADR-0001)."
+            ),
             (
                 "- `tier=open` exclui `body_full`, `body`, `summary`, "
-                "`claim_reviewed_raw` e HTML bruto (`data/raw/`)."
+                "`claim_reviewed_raw`, `author` e HTML bruto (`data/raw/`)."
             ),
             (
                 "- Divulgação restrita a identificadores, metadados não audiovisuais "
-                "e rótulos padronizados (RDP-004)."
+                "e rótulos padronizados (ADR-0004; `docs/COMPLIANCE.md`)."
             ),
         ]
     )
