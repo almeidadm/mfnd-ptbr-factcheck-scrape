@@ -1,3 +1,5 @@
+"""SQLite-backed per-agency deduplication store with incremental and backfill modes."""
+
 from __future__ import annotations
 
 import json
@@ -9,6 +11,8 @@ from .utils import PARSER_VERSION, make_item_id, utc_now_iso
 
 
 class DedupeStore:
+    """Tracks seen ``item_id`` values in ``<data_dir>/state/seen_<agency_id>.db``."""
+
     def __init__(
         self,
         data_dir: Path,
@@ -17,6 +21,19 @@ class DedupeStore:
         ignore_existing_seen_state: bool = False,
         mode: Literal["incremental", "backfill"] = "incremental",
     ) -> None:
+        """Open (or initialize) the SQLite WAL state database and migrate legacy JSONL.
+
+        Side effects:
+            Creates ``<data_dir>/state/``, opens ``seen_<agency_id>.db`` in WAL mode,
+            adds missing v2 columns via ``ALTER TABLE``, and renames any legacy
+            ``seen_<agency_id>.jsonl`` to ``.jsonl.bak`` after importing its rows.
+
+        Args:
+            data_dir: Base data directory.
+            agency_id: Agency identifier scoping the SQLite file.
+            ignore_existing_seen_state: If ``True``, ``is_seen()`` ignores persisted DB rows.
+            mode: ``"incremental"`` or ``"backfill"``.
+        """
         self.data_dir = Path(data_dir)
         self.agency_id = agency_id
         self.ignore_existing_seen_state = ignore_existing_seen_state
@@ -90,6 +107,19 @@ class DedupeStore:
         self._legacy_path.rename(backup_path)
 
     def is_seen(self, canonical_url: str) -> bool:
+        """Check whether ``canonical_url`` should be skipped as already seen.
+
+        Items seen in the current run (``_run_seen``) always return ``True``. Otherwise,
+        if ``ignore_existing_seen_state`` is ``False``, queries SQLite: in ``"backfill"``
+        mode, rows missing ``schema_version >= "2.0.0"`` or with ``has_body_full == 0``
+        return ``False`` so they are re-collected.
+
+        Args:
+            canonical_url: Canonicalized article URL.
+
+        Returns:
+            ``True`` if the item should be skipped, ``False`` otherwise.
+        """
         item_id = make_item_id(self.agency_id, canonical_url)
         if item_id in self._run_seen:
             return True
@@ -117,6 +147,22 @@ class DedupeStore:
         parser_version: str = PARSER_VERSION,
         has_body_full: bool = False,
     ) -> str:
+        """Record ``canonical_url`` as seen in SQLite and in the current-run set.
+
+        Uses ``INSERT OR REPLACE`` in ``"backfill"`` mode and ``INSERT OR IGNORE`` in
+        ``"incremental"`` mode, committing immediately.
+
+        Args:
+            canonical_url: Canonicalized article URL.
+            source_url: Discovered source URL.
+            schema_version: Schema version string (default: ``"2.0.0"``).
+            raw_sha256: Optional raw HTML SHA-256 digest.
+            parser_version: Parser version string.
+            has_body_full: Whether ``body_full`` was populated.
+
+        Returns:
+            Computed ``item_id`` string.
+        """
         item_id = make_item_id(self.agency_id, canonical_url)
         if item_id in self._run_seen:
             return item_id
@@ -148,6 +194,7 @@ class DedupeStore:
         return item_id
 
     def close(self) -> None:
+        """Close the underlying SQLite connection if open."""
         if self._conn:
             self._conn.close()
 

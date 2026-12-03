@@ -1,3 +1,5 @@
+"""Run-scoped JSONL item writer and atomic ``run.json`` metadata updater."""
+
 from __future__ import annotations
 
 import json
@@ -34,12 +36,20 @@ def _file_lock(handle):
 
 @dataclass
 class RunCounts:
+    """Mutable per-spider item counters for a single run."""
+
     items_seen: int = 0
     items_stored: int = 0
     items_deduped: int = 0
     items_invalid: int = 0
 
     def to_dict(self) -> Dict[str, int]:
+        """Return counters as a plain integer dictionary.
+
+        Returns:
+            Dictionary with ``items_seen``, ``items_stored``, ``items_deduped``,
+            and ``items_invalid``.
+        """
         return {
             "items_seen": self.items_seen,
             "items_stored": self.items_stored,
@@ -49,7 +59,15 @@ class RunCounts:
 
 
 class RunWriter:
+    """Appends validated items to ``items.jsonl`` and atomically updates ``run.json``."""
+
     def __init__(self, data_dir: Path, run_id: str) -> None:
+        """Create ``<data_dir>/runs/<run_id>/`` and initialize output paths.
+
+        Args:
+            data_dir: Base data directory.
+            run_id: Run identifier.
+        """
         self.data_dir = Path(data_dir)
         self.run_id = run_id
         self.run_dir = self.data_dir / "runs" / run_id
@@ -65,6 +83,11 @@ class RunWriter:
         return self._items_handle
 
     def write_item(self, item: Dict[str, Any]) -> None:
+        """Serialize ``item`` as a single JSONL line and append it under an exclusive lock.
+
+        Args:
+            item: Validated ``FactCheckItem`` dictionary.
+        """
         # Under `run --spider all`, up to 4 spider subprocesses share this run_id and
         # therefore this items.jsonl. Build the whole line once and hold an exclusive
         # lock across the write so large (>PIPE_BUF) records from different processes
@@ -76,6 +99,7 @@ class RunWriter:
             handle.flush()
 
     def close(self) -> None:
+        """Close the open ``items.jsonl`` file handle if open."""
         if self._items_handle and not self._items_handle.closed:
             self._items_handle.close()
 
@@ -88,6 +112,19 @@ class RunWriter:
         spider_started_at: str,
         spider_finished_at: str,
     ) -> None:
+        """Atomically merge spider counts and ``items_sha256`` into ``run.json``.
+
+        Uses ``run.json.lock`` (``fcntl.flock``) to serialize concurrent subprocesses and
+        writes via temporary file + atomic rename.
+
+        Args:
+            spider_name: Scrapy spider ``name``.
+            agency_id: Agency identifier.
+            agency_name: Human-readable agency name.
+            counts: ``RunCounts`` for this spider.
+            spider_started_at: UTC ISO-8601 start timestamp.
+            spider_finished_at: UTC ISO-8601 finish timestamp.
+        """
         # Serialize the read-modify-write across concurrent spider subprocesses that
         # share this run_id/run.json. Without this, two close_spider() calls race and
         # one spider's entry (plus the recomputed totals) get clobbered; a reader could

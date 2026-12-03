@@ -15,6 +15,21 @@ from .text import (
 
 
 def extract_taxonomy(*items: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:
+    """Extract deduplicated ``(topics, tags, entities)`` from JSON-LD objects.
+
+    Reads ``articleSection`` and ``about`` for ``topics``, ``keywords`` for ``tags``,
+    and ``mentions`` for ``entities``, preserving first-seen order.
+
+    Args:
+        *items: JSON-LD dictionaries.
+
+    Returns:
+        Tuple ``(topics, tags, entities)`` of unique non-empty strings.
+
+    Examples:
+        >>> extract_taxonomy({"articleSection": "Economia", "keywords": "pix, fraude"})
+        (['Economia'], ['pix', 'fraude'], [])
+    """
     topics: list[str] = []
     tags: list[str] = []
     entities: list[str] = []
@@ -35,6 +50,18 @@ def extract_taxonomy(*items: dict[str, Any]) -> tuple[list[str], list[str], list
 
 
 def extract_source_type(*items: dict[str, Any]) -> str | None:
+    """Return the first non-empty ``@type`` string (joining list values with ``","``).
+
+    Args:
+        *items: JSON-LD dictionaries.
+
+    Returns:
+        Source type string, or ``None`` if absent.
+
+    Examples:
+        >>> extract_source_type({"@type": ["NewsArticle", "Report"]})
+        'NewsArticle,Report'
+    """
     for item in items:
         if not isinstance(item, dict):
             continue
@@ -50,6 +77,15 @@ def extract_source_type(*items: dict[str, Any]) -> str | None:
 
 
 def extract_language(response, *items: dict[str, Any]) -> str | None:
+    """Extract article language from JSON-LD ``inLanguage`` or HTML ``<html lang=...>``.
+
+    Args:
+        response: Scrapy ``Response`` object.
+        *items: JSON-LD dictionaries checked before HTML ``lang`` attribute.
+
+    Returns:
+        Cleaned language tag string, or ``None`` if unavailable.
+    """
     for item in items:
         if not isinstance(item, dict):
             continue

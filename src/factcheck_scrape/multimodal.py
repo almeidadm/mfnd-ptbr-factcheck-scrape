@@ -24,7 +24,24 @@ _MEDIA_CLUE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 
 def extract_youtube_video_id(url: str) -> str | None:
-    """Extract a valid 11-char YouTube video ID from standard, short, embed, or live URLs."""
+    """Extract a valid 11-char YouTube video ID from standard, short, embed, or live URLs.
+
+    Args:
+        url: Candidate URL string.
+
+    Returns:
+        11-character YouTube video ID, or ``None`` if not a valid YouTube video URL.
+
+    Examples:
+        >>> extract_youtube_video_id("https://youtu.be/dQw4w9WgXcQ")
+        'dQw4w9WgXcQ'
+        >>> extract_youtube_video_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        'dQw4w9WgXcQ'
+        >>> extract_youtube_video_id("https://www.youtube.com/shorts/dQw4w9WgXcQ")
+        'dQw4w9WgXcQ'
+        >>> extract_youtube_video_id("https://example.com/video") is None
+        True
+    """
     if not url:
         return None
     parsed = urlsplit(url.strip())
@@ -56,7 +73,21 @@ def extract_youtube_video_id(url: str) -> str | None:
 
 
 def classify_platform(url: str) -> str:
-    """Classify a cited URL into a normalized platform label."""
+    """Classify a cited URL into a normalized platform label.
+
+    Args:
+        url: Candidate URL string.
+
+    Returns:
+        Platform label (``youtube_short``, ``youtube_video``, ``instagram``, ``tiktok``,
+        ``x_twitter``, ``facebook``, ``whatsapp``, ``telegram``, ``kwai``, or ``other``).
+
+    Examples:
+        >>> classify_platform("https://www.youtube.com/shorts/abc12345678")
+        'youtube_short'
+        >>> classify_platform("https://x.com/user/status/1")
+        'x_twitter'
+    """
     if not url:
         return "other"
     parsed = urlsplit(url.strip())
@@ -121,7 +152,21 @@ def extract_cited_urls(
     *jsonld_items: dict[str, Any],
     agency_domains: Iterable[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Extract deduplicated external cited URLs from ClaimReview, embeds, and article body."""
+    """Extract deduplicated external cited URLs from ClaimReview, embeds, and article body.
+
+    Candidates are collected in precedence order (``claimreview_appearance`` > ``embed``
+    > ``body_link``), filtered to HTTP(S) URLs outside ``agency_domains``, and
+    deduplicated by ``canonical_url``.
+
+    Args:
+        response: Scrapy ``Response`` (or ``None`` when only JSON-LD is available).
+        *jsonld_items: JSON-LD dictionaries to inspect for ``itemReviewed.appearance``.
+        agency_domains: Domains belonging to the agency itself to exclude.
+
+    Returns:
+        List of dicts with ``url``, ``canonical_url``, ``platform``,
+        ``youtube_video_id``, and ``link_origin``.
+    """
     domains = {d.lower().lstrip(".") for d in (agency_domains or ()) if d}
     candidates: list[tuple[str, str]] = []
 
@@ -167,7 +212,27 @@ def extract_media_clues(
     body_full: str | None = None,
     cited_urls: Iterable[dict[str, Any]] | None = None,
 ) -> list[str]:
-    """Infer deterministic media clues from text and cited URLs."""
+    """Infer deterministic media clues from text and cited URLs.
+
+    Matches Portuguese media-type regexes across ``title``, ``summary``, and
+    ``body_full``, adds ``"video"`` when any cited URL is on YouTube/TikTok/Kwai, and
+    falls back to ``["text"]`` when no clues match non-empty text.
+
+    Args:
+        title: Article title.
+        summary: Article summary.
+        body_full: Full article body text.
+        cited_urls: Iterable of cited URL dicts produced by ``extract_cited_urls()``.
+
+    Returns:
+        Sorted list of unique media clue strings.
+
+    Examples:
+        >>> extract_media_clues(title="Circula vídeo e foto falsa")
+        ['image', 'video']
+        >>> extract_media_clues(title="Nota oficial sem mídia")
+        ['text']
+    """
     clues: set[str] = set()
     combined = " ".join(part for part in (title, summary, body_full) if part)
     for clue, pattern in _MEDIA_CLUE_PATTERNS:

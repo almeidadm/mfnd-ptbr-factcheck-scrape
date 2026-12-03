@@ -1,3 +1,5 @@
+"""Single source of truth for ``FactCheckItem`` (v2.0.0), JSON Schema, and validation."""
+
 from __future__ import annotations
 
 import dataclasses
@@ -31,6 +33,12 @@ FIELD_ENUMS: dict[str, list[Any]] = {
 
 @dataclass
 class FactCheckItem:
+    """Canonical Layer-L0 fact-check record (``schema_version = "2.0.0"``).
+
+    Fields without defaults form ``REQUIRED_FIELDS``; fields with defaults form
+    ``OPTIONAL_FIELDS``. Both sets are derived dynamically from dataclass introspection.
+    """
+
     item_id: str
     agency_id: str
     agency_name: str
@@ -76,6 +84,11 @@ class FactCheckItem:
     agency_license_tier: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
+        """Serialize all dataclass fields into a plain dictionary.
+
+        Returns:
+            Dictionary mapping every ``FactCheckItem`` field name to its value.
+        """
         return {f.name: getattr(self, f.name) for f in fields(self)}
 
 
@@ -142,6 +155,11 @@ def _python_type_to_json_schema(name: str, resolved_type: Any) -> dict[str, Any]
 
 
 def generate_json_schema() -> dict[str, Any]:
+    """Generate the JSON Schema Draft 2020-12 definition from ``FactCheckItem``.
+
+    Returns:
+        JSON Schema dictionary with ``additionalProperties: False`` and sorted ``required``.
+    """
     hints = get_type_hints(FactCheckItem)
     properties = {}
     required = []
@@ -161,6 +179,11 @@ def generate_json_schema() -> dict[str, Any]:
 
 
 def write_json_schema(path: Path | str = "docs/schema.json") -> None:
+    """Write the generated JSON Schema to ``path``, creating parent directories if needed.
+
+    Args:
+        path: Output file path (default: ``"docs/schema.json"``).
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     schema = generate_json_schema()
@@ -183,6 +206,18 @@ def _get_validator():
 
 
 def validate_item(item: Dict[str, Any]) -> None:
+    """Validate an item dictionary against JSON Schema Draft 2020-12 and quality invariants.
+
+    Enforces schema conformance, non-empty values for all ``REQUIRED_FIELDS``,
+    ``title`` not matching ``source_url``/``canonical_url``, and ``published_at`` not
+    being a placeholder dash.
+
+    Args:
+        item: Normalized item dictionary.
+
+    Raises:
+        ValueError: If schema validation, required non-empty check, or quality check fails.
+    """
     validator = _get_validator()
     errors = sorted(validator.iter_errors(item), key=lambda e: list(e.path))
     if errors:
@@ -201,6 +236,23 @@ def validate_item(item: Dict[str, Any]) -> None:
 
 
 def normalize_item(item: Dict[str, Any]) -> Dict[str, Any]:
+    """Filter unknown keys and fill v2.0.0 defaults on an item dictionary.
+
+    Keeps only keys in ``REQUIRED_FIELDS | OPTIONAL_FIELDS``, coerces ``None`` list
+    fields to ``[]``, sets default ``schema_version = "2.0.0"``, and computes
+    ``body_char_count`` and ``claim_is_title_duplicate`` when ``None``.
+
+    Args:
+        item: Raw item dictionary.
+
+    Returns:
+        New normalized dictionary ready for ``validate_item()``.
+
+    Examples:
+        >>> out = normalize_item({"title": "T", "topics": None, "extra": 1})
+        >>> ("extra" in out, out["topics"], out["schema_version"])
+        (False, [], '2.0.0')
+    """
     normalized = {
         key: value for key, value in item.items() if key in REQUIRED_FIELDS | OPTIONAL_FIELDS
     }
@@ -217,6 +269,21 @@ def normalize_item(item: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def as_item_dict(item: Any) -> Dict[str, Any]:
+    """Convert a ``FactCheckItem`` or ``Mapping`` to a plain ``dict``.
+
+    Args:
+        item: ``FactCheckItem`` instance or mapping.
+
+    Returns:
+        Plain dictionary copy.
+
+    Raises:
+        TypeError: If ``item`` is neither ``FactCheckItem`` nor ``Mapping``.
+
+    Examples:
+        >>> as_item_dict({"a": 1})
+        {'a': 1}
+    """
     if isinstance(item, FactCheckItem):
         return item.to_dict()
     if isinstance(item, Mapping):
@@ -225,10 +292,20 @@ def as_item_dict(item: Any) -> Dict[str, Any]:
 
 
 def required_fields() -> Iterable[str]:
+    """Return sorted required field names of ``FactCheckItem``.
+
+    Returns:
+        Sorted list of required field names.
+    """
     return sorted(REQUIRED_FIELDS)
 
 
 def optional_fields() -> Iterable[str]:
+    """Return sorted optional field names of ``FactCheckItem``.
+
+    Returns:
+        Sorted list of optional field names.
+    """
     return sorted(OPTIONAL_FIELDS)
 
 
