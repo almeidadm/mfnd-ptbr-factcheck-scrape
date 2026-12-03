@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ## [Unreleased]
 
 ### Added
+- Automated documentation and quality CI gates (`scripts/check_docs.py` + `docs-gates` job in `.github/workflows/ci.yml`): Markdown links/anchors, `docs/schema.json` freshness, `pytest --doctest-modules src/`, 100% AST public docstring coverage, `CITATION.cff` validation, and PR docs co-change gate.
 - Complete repository documentation architecture under `docs/` following Diátaxis (tutorials, how-to guides, reference, explanation), C4 Model (`docs/architecture/c4.md`), and MADR ADRs (`docs/adr/0001`–`0005`).
 - `CONTRIBUTING.md`, `CHANGELOG.md`, and `CITATION.cff`.
 - `AGENTS.md` updated and audited against current repository paths and CLI contracts.

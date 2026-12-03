@@ -74,9 +74,15 @@ Verify your local setup:
 - Line length is `100` characters; Ruff lint rules `E`, `F`, `I` targeting Python 3.12 (`pyproject.toml`).
 - **Offline fixtures required:** Any PR adding or modifying a spider must include frozen HTML/JSON fixtures under `tests/fixtures/spiders/<spider_name>/` and offline unit tests. Do not rely on live network requests in CI.
 - **CI checks** (`.github/workflows/ci.yml`):
-  - `ruff check src/ tests/`
+  - `ruff check src/ tests/ scripts/`
   - `pytest tests/ -m "not smoke" -q`
   - `Draft202012Validator.check_schema(generate_json_schema())`
+  - `python scripts/check_docs.py links` (relative Markdown links and heading anchors)
+  - `python scripts/check_docs.py schema` (`docs/schema.json` freshness)
+  - `pytest --doctest-modules src/ -q`
+  - `python scripts/check_docs.py docstrings` (100% AST public docstring coverage)
+  - `python scripts/check_docs.py citation` (`CITATION.cff` CFF 1.2.0 validation)
+  - `python scripts/check_docs.py co-change` (PR docs co-change gate; bypass with label `skip-docs-check` for internal-only refactors)
 - **Manual technical-debt checks** recommended before large refactors:
   - `radon cc -j -n C src/`
   - `vulture src/ --min-confidence 80`
