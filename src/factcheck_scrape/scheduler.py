@@ -1,3 +1,5 @@
+"""APScheduler cron orchestration from ``configs/schedule.yaml``."""
+
 from __future__ import annotations
 
 import subprocess
@@ -13,6 +15,7 @@ from .logging import configure_logging, get_logger
 
 
 def load_schedule(config_path: Path) -> Dict[str, Any]:
+    """Load YAML schedule config, defaulting ``timezone`` to ``"UTC"`` and ``jobs`` to ``[]``."""
     payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     if not payload:
         return {"timezone": "UTC", "jobs": []}
@@ -22,6 +25,10 @@ def load_schedule(config_path: Path) -> Dict[str, Any]:
 
 
 def schedule_jobs(config_path: Path, data_dir: Path) -> BlockingScheduler:
+    """Register enabled cron jobs from ``config_path`` on a ``BlockingScheduler``.
+
+    Entries with ``enabled: false`` or missing ``spider``/``cron`` are skipped.
+    """
     config = load_schedule(config_path)
     scheduler = BlockingScheduler(timezone=config.get("timezone", "UTC"))
     logger = get_logger("scheduler")
@@ -49,6 +56,7 @@ def schedule_jobs(config_path: Path, data_dir: Path) -> BlockingScheduler:
 
 
 def run_spider_job(spider: str, data_dir: Path) -> None:
+    """Execute ``python -m factcheck_scrape.cli run`` for ``spider`` via ``subprocess.run``."""
     command = [
         sys.executable,
         "-m",
@@ -66,6 +74,7 @@ def run_spider_job(spider: str, data_dir: Path) -> None:
 
 
 def run_schedule(config_path: Path, data_dir: Path) -> None:
+    """Configure scheduler logging under ``logs/scheduler.log`` and start the blocking loop."""
     configure_logging("scheduler", Path("logs"))
     scheduler = schedule_jobs(config_path, data_dir)
     scheduler.start()

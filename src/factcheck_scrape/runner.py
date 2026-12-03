@@ -1,3 +1,5 @@
+"""Scrapy settings builder, spider registry listing, and single/parallel execution."""
+
 from __future__ import annotations
 
 import os
@@ -30,6 +32,13 @@ def build_settings(
     obey_robots: bool = True,
     max_items: int | None = None,
 ) -> Settings:
+    """Build Scrapy ``Settings`` configured for Layer-L0 collection.
+
+    Configures ``TextCleanupPipeline`` (200), ``FactCheckPipeline`` (300),
+    ``ScraplingFallbackMiddleware`` (750), ``ROBOTSTXT_OBEY``, ``FACTCHECK_USER_AGENT``
+    env override, ``CLOSESPIDER_ITEMCOUNT`` (when ``max_items > 0``), and
+    ``FACTCHECK_*`` runtime settings.
+    """
     settings = Settings()
     settings.set("SPIDER_MODULES", ["factcheck_scrape.spiders"])
     settings.set("NEWSPIDER_MODULE", "factcheck_scrape.spiders")
@@ -86,6 +95,14 @@ def build_settings(
 
 
 def list_spiders(*, include_disabled: bool = False) -> List[str]:
+    """Return sorted spider names registered in ``factcheck_scrape.spiders``.
+
+    Args:
+        include_disabled: If ``False`` (default), excludes spiders with ``enabled = False``.
+
+    Returns:
+        Sorted list of spider ``name`` strings.
+    """
     settings = build_settings(Path("data"), "dry")
     loader = SpiderLoader(settings)
     names = []
@@ -106,6 +123,13 @@ def run_spider(
     obey_robots: bool = True,
     max_items: int | None = None,
 ) -> None:
+    """Execute a single enabled spider in a blocking ``CrawlerProcess``.
+
+    Configures structured logging under ``logs/<run_id>.log``.
+
+    Raises:
+        ValueError: If ``spider_name`` is disabled (``enabled = False``) or unknown.
+    """
     available = list_spiders()
     if spider_name not in available:
         if spider_name in list_spiders(include_disabled=True):
@@ -172,6 +196,10 @@ def run_all_spiders(
     mode: str = "incremental",
     max_parallel: int = MAX_PARALLEL_SPIDERS,
 ) -> None:
+    """Execute all active spiders concurrently as subprocesses sharing ``run_id``.
+
+    Logs non-zero subprocess exit codes as warnings without aborting sibling spiders.
+    """
     configure_logging(run_id, Path("logs"))
     logger = get_logger("runner")
     names = list_spiders()

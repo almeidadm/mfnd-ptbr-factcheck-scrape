@@ -1,3 +1,5 @@
+"""Per-spider cleaning profiles and canonical ordering for analysis exports."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

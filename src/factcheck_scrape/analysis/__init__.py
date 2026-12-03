@@ -1,3 +1,5 @@
+"""Public analysis API for spider profiles, run selection, and processed exports."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime

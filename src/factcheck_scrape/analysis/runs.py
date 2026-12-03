@@ -1,3 +1,5 @@
+"""Run discovery, selection, and manifest generation for analysis exports."""
+
 from __future__ import annotations
 
 import json
@@ -29,13 +31,16 @@ class SpiderRunRecord:
 
     @property
     def has_items_file(self) -> bool:
+        """``True`` if ``items.jsonl`` exists and is non-empty."""
         return self.items_path.exists() and self.items_path.stat().st_size > 0
 
     @property
     def is_valid(self) -> bool:
+        """``True`` if ``items_stored > 0`` and ``has_items_file``."""
         return self.items_stored > 0 and self.has_items_file
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize run record fields and validity flags into a dictionary."""
         return {
             "run_id": self.run_id,
             "spider": self.spider,
@@ -68,36 +73,44 @@ class RunSelection:
 
     @property
     def agency_id(self) -> str | None:
+        """Agency identifier of ``selected_run``."""
         return self.selected_run.agency_id
 
     @property
     def agency_name(self) -> str | None:
+        """Human-readable agency name of ``selected_run``."""
         return self.selected_run.agency_name
 
     @property
     def latest_run_id(self) -> str:
+        """Run ID of the latest run."""
         return self.latest_run.run_id
 
     @property
     def latest_valid_run_id(self) -> str | None:
+        """Run ID of the latest valid run, or ``None``."""
         return self.latest_valid_run.run_id if self.latest_valid_run else None
 
     @property
     def selected_run_id(self) -> str:
+        """Run ID of the selected run."""
         return self.selected_run.run_id
 
     @property
     def diagnostic_run_ids(self) -> tuple[str, ...]:
+        """Diagnostic run IDs configured on the spider profile."""
         return self.profile.diagnostic_run_ids
 
     @property
     def cleaning_flags(self) -> tuple[str, ...]:
+        """Cleaning flags from ``profile``, appending fallback flag if applied."""
         flags = list(self.profile.cleaning_flags)
         if self.fallback_applied and "fallback_to_latest_valid_run" not in flags:
             flags.append("fallback_to_latest_valid_run")
         return tuple(flags)
 
     def to_manifest_entry(self, exported_records: int = 0) -> dict[str, Any]:
+        """Serialize run selection metadata for an analysis export manifest."""
         return {
             "selected_run_id": self.selected_run_id,
             "latest_run_id": self.latest_run_id,

@@ -1,3 +1,5 @@
+"""Post-scraping text normalization, spaCy NLP enrichment, and processed exports."""
+
 from __future__ import annotations
 
 import html

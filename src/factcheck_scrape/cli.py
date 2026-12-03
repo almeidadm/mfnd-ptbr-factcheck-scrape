@@ -1,3 +1,5 @@
+"""Command-line interface (``factcheck-scrape``) for collection, QA, and export."""
+
 from __future__ import annotations
 
 import argparse
@@ -16,6 +18,7 @@ from .utils import generate_run_id
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build and return the ``factcheck-scrape`` argument parser with all 8 subcommands."""
     parser = argparse.ArgumentParser(prog="factcheck-scrape")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -108,6 +111,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    """Parse CLI arguments and dispatch the selected subcommand.
+
+    Exits with status code ``1`` when ``--strict`` fails in ``validate`` or ``quality``.
+    """
     parser = build_parser()
     args = parser.parse_args()
 

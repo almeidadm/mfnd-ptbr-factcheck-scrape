@@ -21,7 +21,19 @@ def reparse_from_raw(
     run_id: str | None = None,
     agency_id: str | None = None,
 ) -> dict[str, Any]:
-    """Re-parse archived raw HTML snapshots offline without network requests."""
+    """Re-parse archived raw HTML snapshots offline without network requests.
+
+    Runs ``TextCleanupPipeline`` and ``FactCheckPipeline`` in ``backfill`` mode with
+    ``ignore_existing_seen_state=True``, preserving each snapshot's ``raw_sha256``.
+
+    Args:
+        data_dir: Base data directory containing ``raw/``.
+        run_id: Optional run ID (defaults to ``reparse-<generated_id>``).
+        agency_id: Optional agency filter.
+
+    Returns:
+        Summary dictionary with ``run_id``, ``processed``, ``stored``, and ``errors``.
+    """
     data_path = Path(data_dir)
     resolved_run_id = run_id or f"reparse-{generate_run_id()}"
     settings = build_settings(
