@@ -19,7 +19,7 @@ FACTCHECK_USER_AGENT="MyResearchBot/1.0 (+contact@example.org)" \
   factcheck-scrape run --spider aos_fatos --max-items 20
 ```
 
-To opt out of `robots.txt` for a single-spider run (logged explicitly):
+To opt out of `robots.txt` (logged explicitly):
 
 ```bash
 factcheck-scrape run --spider agencia_lupa --ignore-robots --max-items 10
@@ -34,8 +34,6 @@ Run all 10 active `pt_BR` spiders in parallel using `ProcessPoolExecutor` (defau
 ```bash
 factcheck-scrape run --spider all --max-parallel 4
 ```
-
-> **Known CLI Caveat (`src/factcheck_scrape/cli.py:225-234`):** When `--spider all` is used, `--max-items` and `--ignore-robots` are **not** forwarded to `run_all_spiders()`. Use single-spider invocations when you need `--max-items` or `--ignore-robots`.
 
 ---
 

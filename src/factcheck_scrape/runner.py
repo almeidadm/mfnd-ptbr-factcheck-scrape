@@ -166,6 +166,8 @@ def _run_spider_subprocess(
     run_id: str,
     ignore_existing_seen_state: bool,
     mode: str = "incremental",
+    obey_robots: bool = True,
+    max_items: int | None = None,
 ) -> tuple[str, int]:
     """Run a single spider as a subprocess. Returns (spider_name, return_code)."""
     command = [
@@ -184,6 +186,10 @@ def _run_spider_subprocess(
     ]
     if ignore_existing_seen_state:
         command.append("--ignore-existing-seen-state")
+    if not obey_robots:
+        command.append("--ignore-robots")
+    if max_items is not None:
+        command.extend(["--max-items", str(max_items)])
     result = subprocess.run(command, check=False)
     return spider_name, result.returncode
 
@@ -195,15 +201,25 @@ def run_all_spiders(
     ignore_existing_seen_state: bool = False,
     mode: str = "incremental",
     max_parallel: int = MAX_PARALLEL_SPIDERS,
+    obey_robots: bool = True,
+    max_items: int | None = None,
 ) -> None:
     """Execute all active spiders concurrently as subprocesses sharing ``run_id``.
 
-    Logs non-zero subprocess exit codes as warnings without aborting sibling spiders.
+    Forwards ``ignore_existing_seen_state``, ``mode``, ``obey_robots``, and ``max_items``
+    to each subprocess. Logs non-zero exit codes as warnings without aborting siblings.
     """
     configure_logging(run_id, Path("logs"))
     logger = get_logger("runner")
     names = list_spiders()
-    logger.info("run_all_start", spiders=names, run_id=run_id, max_parallel=max_parallel)
+    logger.info(
+        "run_all_start",
+        spiders=names,
+        run_id=run_id,
+        max_parallel=max_parallel,
+        obey_robots=obey_robots,
+        max_items=max_items,
+    )
 
     with ProcessPoolExecutor(max_workers=max_parallel) as executor:
         futures = {
@@ -214,6 +230,8 @@ def run_all_spiders(
                 run_id,
                 ignore_existing_seen_state,
                 mode,
+                obey_robots,
+                max_items,
             ): name
             for name in names
         }

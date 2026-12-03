@@ -6,7 +6,7 @@
 
 Configured in [`src/factcheck_scrape/runner.py:23-85`](../../src/factcheck_scrape/runner.py):
 
-- `ROBOTSTXT_OBEY`: `True` (disabled only via `--ignore-robots` on single-spider runs)
+- `ROBOTSTXT_OBEY`: `True` (disabled only via opt-in `--ignore-robots`)
 - `USER_AGENT`: `os.environ.get("FACTCHECK_USER_AGENT", DEFAULT_USER_AGENT)`
 - `DOWNLOAD_DELAY`: `1.0` (`RANDOMIZE_DOWNLOAD_DELAY = True`)
 - `CONCURRENT_REQUESTS`: `8`, `CONCURRENT_REQUESTS_PER_DOMAIN`: `2`

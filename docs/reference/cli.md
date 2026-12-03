@@ -39,10 +39,8 @@ Runs a single spider or all active spiders in parallel (`src/factcheck_scrape/cl
 | `--ignore-existing-seen-state` | `flag` | `False` | Bypass SQLite `seen_<agency_id>.db` lookup |
 | `--max-parallel` | `int` | `None` (`4` in `runner.py`) | Max parallel subprocesses when `--spider all` |
 | `--mode` | `incremental \| backfill` | `"incremental"` | Deduplication mode |
-| `--ignore-robots` | `flag` | `False` | Disable `ROBOTSTXT_OBEY` (opt-in) |
-| `--max-items` | `int` | `None` | `CLOSESPIDER_ITEMCOUNT` limit per spider |
-
-> **Known Caveat (`src/factcheck_scrape/cli.py:225-234`):** When `--spider all` is passed, `--max-items` and `--ignore-robots` are **not** forwarded to `run_all_spiders()`.
+| `--ignore-robots` | `flag` | `False` | Disable `ROBOTSTXT_OBEY` (opt-in; applies to single-spider and `--spider all`) |
+| `--max-items` | `int` | `None` | `CLOSESPIDER_ITEMCOUNT` limit per spider (applies to single-spider and `--spider all`) |
 
 ---
 

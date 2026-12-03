@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 - `AGENTS.md` updated and audited against current repository paths and CLI contracts.
 
 ### Fixed
+- `factcheck-scrape run --spider all` (`src/factcheck_scrape/cli.py`, `src/factcheck_scrape/runner.py`) now forwards `--max-items` and `--ignore-robots` to each spider subprocess.
 - `ExpectationSuite` (`src/factcheck_scrape/expectations.py`) now parses and enforces per-agency `agency_overrides` thresholds from `configs/expectations_v2.yaml`.
 
 ### Changed

@@ -235,6 +235,8 @@ def main() -> None:
                 run_id=run_id,
                 ignore_existing_seen_state=args.ignore_existing_seen_state,
                 mode=args.mode,
+                obey_robots=not args.ignore_robots,
+                max_items=args.max_items,
             )
             if args.max_parallel is not None:
                 kwargs["max_parallel"] = args.max_parallel
