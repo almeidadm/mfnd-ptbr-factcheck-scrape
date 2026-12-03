@@ -1,0 +1,74 @@
+{
+  "version": "verdict_map_v1.0",
+  "rules": [
+    {
+      "verdict_l2": "falso",
+      "patterns": [
+        "\\bnao e verdade\\b",
+        "\\be falso que\\b",
+        "\\bnao procede\\b",
+        "\\bnao aconteceu\\b",
+        "\\bnao existe\\b"
+      ]
+    },
+    {
+      "verdict_l2": "enganoso_misto",
+      "patterns": [
+        "\\bverdade,?\\s*mas\\b",
+        "\\bparcialmente\\b",
+        "\\bfora de contexto\\b",
+        "\\bdescontextualizad[oa]\\b",
+        "\\benganos[oa]\\b",
+        "\\bmisleading\\b",
+        "\\bexagerad[oa]\\b",
+        "\\bimprecis[oa]\\b",
+        "\\bdistorcid[oa]\\b",
+        "\\bsubestimad[oa]\\b",
+        "\\bmist[oa]\\b",
+        "\\bsem contexto\\b"
+      ]
+    },
+    {
+      "verdict_l2": "nei",
+      "patterns": [
+        "\\binsustentavel\\b",
+        "\\bsem comprovacao\\b",
+        "\\bnao ha evidencias?\\b",
+        "\\bnao comprovad[oa]\\b",
+        "\\binconclusiv[oa]\\b",
+        "\\bnao e possivel verificar\\b",
+        "\\bnei\\b"
+      ]
+    },
+    {
+      "verdict_l2": "falso",
+      "patterns": [
+        "\\bfals[oa]\\b",
+        "\\bfalsamente\\b",
+        "\\bfake\\b",
+        "\\bboato\\b",
+        "\\bhoax\\b",
+        "\\bmontagem\\b",
+        "\\berrad[oa]\\b",
+        "\\bincorret[oa]\\b",
+        "\\bsem base\\b",
+        "\\bgolpe\\b",
+        "\\bfabricated\\b",
+        "\\bfalse\\b"
+      ]
+    },
+    {
+      "verdict_l2": "verdadeiro",
+      "patterns": [
+        "\\bverdadeir[oa]\\b",
+        "\\be verdade\\b",
+        "\\btem razao\\b",
+        "\\bfato\\b",
+        "\\bcorret[oa]\\b",
+        "\\bcomprovad[oa]\\b",
+        "\\bprocede\\b",
+        "\\btrue\\b"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FactCheckItem",
+  "type": "object",
+  "required": [
+    "agency_id",
+    "agency_name",
+    "canonical_url",
+    "collected_at",
+    "item_id",
+    "published_at",
+    "run_id",
+    "source_url",
+    "spider",
+    "title"
+  ],
+  "properties": {
+    "item_id": {
+      "type": "string"
+    },
+    "agency_id": {
+      "type": "string"
+    },
+    "agency_name": {
+      "type": "string"
+    },
+    "spider": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "canonical_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "title": {
+      "type": "string"
+    },
+    "published_at": {
+      "type": "string"
+    },
+    "collected_at": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "claim": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verdict": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rating": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "author": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "body": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "language": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "country": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "raw_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parser_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "git_commit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "body_full": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "body_source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "jsonld_articleBody",
+        "html_container",
+        "summary_fallback",
+        "none",
+        null
+      ]
+    },
+    "body_char_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "claim_reviewed_raw": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "claim_source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "claimreview_jsonld",
+        "html_claim_box",
+        "title_explicit",
+        "missing",
+        null
+      ]
+    },
+    "claim_is_title_duplicate": {
+      "type": "boolean"
+    },
+    "spider_claim_policy": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rating_raw": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rating_scale_raw": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verdict_l2": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "verdadeiro",
+        "enganoso_misto",
+        "falso",
+        "nei",
+        null
+      ]
+    },
+    "verdict_source_status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "claimreview_jsonld",
+        "html_badge",
+        "inferred_heuristic",
+        "missing",
+        null
+      ]
+    },
+    "verdict_mapping_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cited_urls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "canonical_url": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "youtube_video_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "link_origin": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "canonical_url",
+          "platform",
+          "link_origin"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "media_clues": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "agency_license_tier": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "mfnd-ptbr-factcheck-scrape: L0 Fact-Checking Collection and Validation Pipeline for MFND-PTBR"
+type: software
+version: "2.0.0"
+date-released: "2026-12-02"
+license: MIT
+repository-code: "https://github.com/almeidadm/mfnd-ptbr-factcheck-scrape"
+keywords:
+  - fact-checking
+  - misinformation
+  - brazilian-portuguese
+  - web-scraping
+  - multimodal-fake-news-detection
+  - data-quality
+authors:
+  # [RATIONALE PENDENTE — CONFIRMAR COM AUTOR]: replace handle with full given-names, family-names, affiliation, and ORCID
+  - name: "almeidadm"

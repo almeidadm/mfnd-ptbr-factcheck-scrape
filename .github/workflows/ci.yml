@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [feat/architecture-v2, main]
+  pull_request:
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: uv pip install --system -e ".[dev]"
+      - name: Ruff lint
+        run: ruff check src/ tests/
+      - name: Run unit, integration, and expectation gate tests
+        run: pytest tests/ -m "not smoke" -q
+      - name: Verify JSON Schema generation
+        run: python -c "from factcheck_scrape.schema import generate_json_schema; from jsonschema import Draft202012Validator; Draft202012Validator.check_schema(generate_json_schema())"

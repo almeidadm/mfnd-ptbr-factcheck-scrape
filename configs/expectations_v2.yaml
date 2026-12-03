@@ -1,0 +1,22 @@
+suite_name: mfnd_ptbr_l0_v2
+schema_version: "2.0.0"
+thresholds:
+  min_body_full_rate: 0.95
+  min_verdict_l2_rate: 0.90
+  min_body_char_count: 300
+required_not_null:
+  - item_id
+  - agency_id
+  - canonical_url
+  - title
+  - published_at
+  - schema_version
+  - parser_version
+  - body_source
+  - claim_source
+  - verdict_source_status
+agency_overrides:
+  agencia_lupa:
+    min_verdict_l2_rate: 0.80
+  e_farsas:
+    min_verdict_l2_rate: 0.80
