@@ -1,3 +1,5 @@
+"""Opt-in Scrapling stealth browser fallback middleware for blocked HTTP responses."""
+
 from __future__ import annotations
 
 import asyncio
@@ -57,6 +59,7 @@ class ScraplingSessionAdapter:
         hide_canvas: bool,
         allow_webgl: bool,
     ) -> None:
+        """Store browser stealth configuration (session is opened lazily on first fetch)."""
         self.headless = headless
         self.solve_cloudflare = solve_cloudflare
         self.real_chrome = real_chrome
@@ -74,6 +77,18 @@ class ScraplingSessionAdapter:
         wait_selector: str | None,
         extra_headers: dict[str, str] | None,
     ) -> ScraplingFetchResult:
+        """Fetch ``request.url`` through the stealth browser session.
+
+        Args:
+            request: Scrapy ``Request`` to fetch.
+            timeout_ms: Navigation timeout in milliseconds.
+            wait_ms: Post-load wait in milliseconds.
+            wait_selector: Optional CSS selector to wait for.
+            extra_headers: Optional extra HTTP headers merged over request headers.
+
+        Returns:
+            Normalized ``ScraplingFetchResult``.
+        """
         session = await self._get_session()
         headers = self._merge_headers(request, extra_headers)
         page = await session.fetch(
@@ -91,6 +106,7 @@ class ScraplingSessionAdapter:
         )
 
     async def close(self) -> None:
+        """Close the active stealth browser session if open."""
         session = self._session
         self._session = None
         if session is None:
@@ -208,6 +224,7 @@ class ScraplingFallbackMiddleware:
         allow_webgl: bool,
         adapter_factory: type[ScraplingSessionAdapter] = ScraplingSessionAdapter,
     ) -> None:
+        """Initialize Scrapling fallback settings and adapter factory."""
         self.headless = headless
         self.solve_cloudflare = solve_cloudflare
         self.timeout_ms = timeout_ms
@@ -225,6 +242,14 @@ class ScraplingFallbackMiddleware:
 
     @classmethod
     def from_crawler(cls, crawler) -> "ScraplingFallbackMiddleware":
+        """Construct middleware from ``FACTCHECK_SCRAPLING_*`` settings and connect signals.
+
+        Args:
+            crawler: Active Scrapy ``Crawler`` instance.
+
+        Returns:
+            Configured ``ScraplingFallbackMiddleware``.
+        """
         middleware = cls(
             headless=crawler.settings.getbool("FACTCHECK_SCRAPLING_HEADLESS", True),
             solve_cloudflare=crawler.settings.getbool("FACTCHECK_SCRAPLING_SOLVE_CLOUDFLARE", True),
@@ -246,6 +271,20 @@ class ScraplingFallbackMiddleware:
         return middleware
 
     def process_response(self, request: Request, response: Response) -> Response:
+        """Retry blocked responses via Scrapling when opted in via ``request.meta['scrapling']``.
+
+        Guards against infinite loops by setting ``request.meta["scrapling_attempted"] = True``.
+        Retries up to ``SCRAPLING_FALLBACK_MAX_ATTEMPTS`` times if Scrapling still returns
+        a status in ``self.block_statuses``.
+
+        Args:
+            request: Scrapy ``Request``.
+            response: Original Scrapy ``Response``.
+
+        Returns:
+            Replacement ``HtmlResponse``/``TextResponse`` (or Deferred), or original
+            ``response`` if not opted in, already attempted, not blocked, or failed.
+        """
         profile = request.meta.get("scrapling")
         if not isinstance(profile, dict) or not profile.get("enabled"):
             return response
@@ -258,6 +297,7 @@ class ScraplingFallbackMiddleware:
         return self._as_deferred(self._fetch_with_scrapling(request, response, profile))
 
     def spider_closed(self, spider):
+        """Close the Scrapling browser session when the spider finishes."""
         return self._as_deferred(self._reset_adapter())
 
     def _get_adapter(self) -> ScraplingSessionAdapter | None:

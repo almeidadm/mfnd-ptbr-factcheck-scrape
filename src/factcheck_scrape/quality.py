@@ -14,6 +14,8 @@ QUALITY_TEXT_FIELDS = {"claim", "summary", "body", "verdict", "author"}
 
 @dataclass
 class SpiderQuality:
+    """Aggregated quality and provenance metrics for a single spider."""
+
     spider: str
     total_items: int = 0
     optional_fill: Dict[str, int] = field(default_factory=dict)
@@ -31,6 +33,7 @@ class SpiderQuality:
 
     @property
     def optional_fill_rates(self) -> Dict[str, float]:
+        """Per-optional-field fill rate rounded to 4 decimals."""
         if self.total_items == 0:
             return {}
         return {
@@ -40,53 +43,62 @@ class SpiderQuality:
 
     @property
     def verdict_fill_rate(self) -> float:
+        """Fraction of items with non-empty ``verdict``."""
         if self.total_items == 0:
             return 0.0
         return round(self.verdict_filled_count / self.total_items, 4)
 
     @property
     def avg_summary_length(self) -> float:
+        """Mean stripped character length of non-empty ``summary`` values."""
         if not self.summary_lengths:
             return 0.0
         return round(sum(self.summary_lengths) / len(self.summary_lengths), 1)
 
     @property
     def avg_claim_length(self) -> float:
+        """Mean stripped character length of non-empty ``claim`` values."""
         if not self.claim_lengths:
             return 0.0
         return round(sum(self.claim_lengths) / len(self.claim_lengths), 1)
 
     @property
     def avg_body_length(self) -> float:
+        """Mean stripped character length of non-empty ``body_full``/``body`` values."""
         if not self.body_lengths:
             return 0.0
         return round(sum(self.body_lengths) / len(self.body_lengths), 1)
 
     @property
     def body_full_rate(self) -> float:
+        """Fraction of items with ``len(body_full or body) >= 300``."""
         if self.total_items == 0:
             return 0.0
         return round(self.body_full_300_count / self.total_items, 4)
 
     @property
     def verdict_l2_fill_rate(self) -> float:
+        """Fraction of items with non-empty ``verdict_l2``."""
         if self.total_items == 0:
             return 0.0
         return round(self.verdict_l2_filled_count / self.total_items, 4)
 
     @property
     def claim_title_dup_rate(self) -> float:
+        """Fraction of items with ``claim_is_title_duplicate == True``."""
         if self.total_items == 0:
             return 0.0
         return round(self.claim_title_dup_count / self.total_items, 4)
 
     @property
     def cited_urls_rate(self) -> float:
+        """Fraction of items with at least one entry in ``cited_urls``."""
         if self.total_items == 0:
             return 0.0
         return round(self.cited_urls_filled_count / self.total_items, 4)
 
     def to_dict(self) -> Dict[str, Any]:
+        """Serialize all computed quality metrics into a dictionary."""
         return {
             "spider": self.spider,
             "total_items": self.total_items,
@@ -115,6 +127,19 @@ def _is_filled(value: Any) -> bool:
 
 
 def analyze_items(items: list[dict[str, Any]]) -> Dict[str, SpiderQuality]:
+    """Compute per-spider ``SpiderQuality`` metrics across ``items``.
+
+    Args:
+        items: List of ``FactCheckItem`` dictionaries.
+
+    Returns:
+        Dictionary mapping spider name to ``SpiderQuality``.
+
+    Examples:
+        >>> q = analyze_items([{"spider": "s1", "body_full": "x" * 300, "verdict_l2": "falso"}])
+        >>> (q["s1"].body_full_rate, q["s1"].verdict_l2_fill_rate)
+        (1.0, 1.0)
+    """
     by_spider: Dict[str, SpiderQuality] = {}
 
     for item in items:
@@ -172,7 +197,20 @@ def evaluate_slas(
     min_body_full_rate: float = 0.95,
     min_verdict_l2_rate: float = 0.90,
 ) -> list[str]:
-    """Return list of SLA violation messages across spiders."""
+    """Return list of SLA violation messages across spiders (skipping zero-item spiders).
+
+    Args:
+        quality: Mapping of spider name to ``SpiderQuality``.
+        min_body_full_rate: Minimum required ``body_full_rate``.
+        min_verdict_l2_rate: Minimum required ``verdict_l2_fill_rate``.
+
+    Returns:
+        Sorted list of human-readable SLA violation strings.
+
+    Examples:
+        >>> evaluate_slas({"s1": SpiderQuality(spider="s1", total_items=0)})
+        []
+    """
     violations: list[str] = []
     for name in sorted(quality):
         sq = quality[name]
@@ -191,6 +229,14 @@ def evaluate_slas(
 
 
 def analyze_run(run_dir: Path) -> Dict[str, SpiderQuality]:
+    """Load ``<run_dir>/items.jsonl`` (skipping malformed lines) and return ``analyze_items()``.
+
+    Args:
+        run_dir: Run directory containing ``items.jsonl``.
+
+    Returns:
+        Dictionary mapping spider name to ``SpiderQuality`` (``{}`` if file missing).
+    """
     items_path = run_dir / "items.jsonl"
     if not items_path.exists():
         return {}
@@ -206,6 +252,14 @@ def analyze_run(run_dir: Path) -> Dict[str, SpiderQuality]:
 
 
 def format_quality_text(quality: Dict[str, SpiderQuality]) -> str:
+    """Render a human-readable ASCII table of ``SpiderQuality`` metrics.
+
+    Args:
+        quality: Mapping of spider name to ``SpiderQuality``.
+
+    Returns:
+        Formatted multi-line report string.
+    """
     if not quality:
         return "No items to analyze."
 

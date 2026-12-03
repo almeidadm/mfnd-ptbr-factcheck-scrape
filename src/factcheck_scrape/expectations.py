@@ -23,6 +23,8 @@ _TRACKING_PARAMS = {"fbclid", "gclid", "igshid", "mc_cid", "mc_eid", "ref"}
 
 @dataclass
 class ExpectationResult:
+    """Outcome of a single expectation check across a batch of items."""
+
     name: str
     success: bool
     severity: str
@@ -32,6 +34,11 @@ class ExpectationResult:
     details: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the expectation result, truncating ``details`` to 20 entries.
+
+        Returns:
+            JSON-serializable dictionary.
+        """
         return {
             "name": self.name,
             "success": self.success,
@@ -45,27 +52,34 @@ class ExpectationResult:
 
 @dataclass
 class ValidationReport:
+    """Aggregated report across all expectations in an ``ExpectationSuite``."""
+
     suite_name: str
     total_items: int
     results: list[ExpectationResult]
 
     @property
     def passed_count(self) -> int:
+        """Number of expectations with ``success == True``."""
         return sum(1 for r in self.results if r.success)
 
     @property
     def failed_count(self) -> int:
+        """Number of failed expectations with ``severity == "error"``."""
         return sum(1 for r in self.results if not r.success and r.severity == "error")
 
     @property
     def warning_count(self) -> int:
+        """Number of failed expectations with ``severity == "warning"``."""
         return sum(1 for r in self.results if not r.success and r.severity == "warning")
 
     @property
     def success(self) -> bool:
+        """``True`` when ``failed_count == 0``."""
         return self.failed_count == 0
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the full validation report into a dictionary."""
         return {
             "suite_name": self.suite_name,
             "success": self.success,
@@ -77,6 +91,7 @@ class ValidationReport:
         }
 
     def format_text(self) -> str:
+        """Render a human-readable summary table of expectation results."""
         status = "PASS" if self.success else "FAIL"
         lines = [
             f"ValidationReport [{self.suite_name}] — {status} "
@@ -96,7 +111,14 @@ class ValidationReport:
 
 
 class ExpectationSuite:
+    """Evaluates 9 deterministic data-quality expectations over ``FactCheckItem`` dicts."""
+
     def __init__(self, config: dict[str, Any] | None = None) -> None:
+        """Initialize thresholds and required fields from ``config`` (or defaults).
+
+        Args:
+            config: Parsed YAML suite dictionary (e.g., from ``configs/expectations_v2.yaml``).
+        """
         cfg = config or {}
         self.suite_name = str(cfg.get("suite_name", "mfnd_ptbr_l0_v2"))
         thresholds = cfg.get("thresholds", {})
@@ -123,10 +145,26 @@ class ExpectationSuite:
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> ExpectationSuite:
+        """Load an ``ExpectationSuite`` from a YAML file.
+
+        Args:
+            path: Path to the YAML suite file.
+
+        Returns:
+            Configured ``ExpectationSuite`` instance.
+        """
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
         return cls(data)
 
     def evaluate(self, items: list[dict[str, Any]]) -> ValidationReport:
+        """Run all 9 expectations on ``items`` and return a ``ValidationReport``.
+
+        Args:
+            items: List of ``FactCheckItem`` dictionaries.
+
+        Returns:
+            ``ValidationReport`` containing per-expectation results.
+        """
         results = [
             self._expect_schema_valid(items),
             self._expect_required_fields_not_null(items),
@@ -343,6 +381,15 @@ def validate_items(
     *,
     suite_path: Path | str | None = None,
 ) -> ValidationReport:
+    """Evaluate ``ExpectationSuite`` (from ``suite_path`` or default YAML) on ``items``.
+
+    Args:
+        items: List of ``FactCheckItem`` dictionaries.
+        suite_path: Optional YAML suite path (defaults to ``configs/expectations_v2.yaml``).
+
+    Returns:
+        ``ValidationReport``.
+    """
     path = Path(suite_path) if suite_path else _DEFAULT_SUITE_PATH
     suite = ExpectationSuite.from_yaml(path) if path.exists() else ExpectationSuite()
     return suite.evaluate(items)
@@ -353,6 +400,15 @@ def validate_run(
     *,
     suite_path: Path | str | None = None,
 ) -> ValidationReport:
+    """Load ``<run_dir>/items.jsonl`` (skipping malformed lines) and validate it.
+
+    Args:
+        run_dir: Run directory containing ``items.jsonl``.
+        suite_path: Optional YAML suite path.
+
+    Returns:
+        ``ValidationReport``.
+    """
     items_path = Path(run_dir) / "items.jsonl"
     items: list[dict[str, Any]] = []
     if items_path.exists():

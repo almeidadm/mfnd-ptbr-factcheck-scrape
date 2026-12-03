@@ -136,7 +136,26 @@ def export_frame(
     tier: Literal["open", "internal"],
     agency_ids: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Export an immutable, deduplicated snapshot in tier=open or tier=internal."""
+    """Export an immutable, deduplicated snapshot in ``tier=open`` or ``tier=internal``.
+
+    Scans all runs under ``<data_dir>/runs/`` in sorted order, keeping the latest record
+    per ``item_id``. Writes ``items.jsonl``, ``datacard.md``, and ``manifest.json``
+    (with SHA-256 checksums) into ``<out_dir or data_dir/exports>/<version>_<tier>/``.
+    In ``tier="open"``, projects records to ``OPEN_TIER_FIELDS`` + ``youtube_video_ids``.
+
+    Args:
+        data_dir: Base data directory.
+        out_dir: Optional output root directory.
+        version: Release version label (e.g., ``"frame_v2_20261202"``).
+        tier: ``"open"`` or ``"internal"``.
+        agency_ids: Optional set of ``agency_id`` values to include.
+
+    Returns:
+        Manifest dictionary written to ``manifest.json``.
+
+    Raises:
+        FileExistsError: If the target release directory already exists (append-only).
+    """
     data_path = Path(data_dir)
     target_root = Path(out_dir) if out_dir else (data_path / "exports")
     release_dir = target_root / f"{version}_{tier}"

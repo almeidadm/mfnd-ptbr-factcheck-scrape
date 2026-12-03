@@ -1,3 +1,5 @@
+"""Scrapy validation, deduplication, and persistence pipeline (priority 300)."""
+
 from __future__ import annotations
 
 from typing import Any, Dict
@@ -12,6 +14,8 @@ from .utils import canonicalize_url, make_item_id, utc_now_iso
 
 
 class FactCheckPipeline:
+    """Normalizes, validates, deduplicates, and persists ``FactCheckItem`` records."""
+
     def __init__(
         self,
         data_dir: str,
@@ -20,6 +24,14 @@ class FactCheckPipeline:
         ignore_existing_seen_state: bool = False,
         mode: str = "incremental",
     ) -> None:
+        """Initialize pipeline configuration for a single run.
+
+        Args:
+            data_dir: Base data directory.
+            run_id: Run identifier.
+            ignore_existing_seen_state: If ``True``, bypass persisted SQLite dedupe state.
+            mode: Deduplication mode (``"incremental"`` or ``"backfill"``).
+        """
         self.data_dir = data_dir
         self.run_id = run_id
         self.ignore_existing_seen_state = ignore_existing_seen_state
@@ -33,6 +45,14 @@ class FactCheckPipeline:
 
     @classmethod
     def from_crawler(cls, crawler):
+        """Construct ``FactCheckPipeline`` from Scrapy crawler settings.
+
+        Args:
+            crawler: Active Scrapy ``Crawler`` instance.
+
+        Returns:
+            Configured ``FactCheckPipeline`` bound to ``crawler``.
+        """
         data_dir = crawler.settings.get("FACTCHECK_DATA_DIR", "data")
         run_id = crawler.settings.get("FACTCHECK_RUN_ID")
         instance = cls(
@@ -47,6 +67,11 @@ class FactCheckPipeline:
         return instance
 
     def open_spider(self, spider=None):
+        """Initialize ``DedupeStore`` and ``RunWriter`` when a spider opens.
+
+        Args:
+            spider: Active Scrapy spider (resolved from ``self.crawler`` if ``None``).
+        """
         spider = self._resolve_spider(spider)
         self.spider_started_at = utc_now_iso()
         agency_id = getattr(spider, "agency_id", spider.name)
@@ -66,6 +91,23 @@ class FactCheckPipeline:
         )
 
     def process_item(self, item: Any, spider=None):
+        """Normalize, validate, deduplicate, and persist a single scraped item.
+
+        Side effects:
+            Increments ``self.counts`` (``items_seen``, and one of ``items_invalid``,
+            ``items_deduped``, or ``items_stored``), marks ``canonical_url`` in
+            ``DedupeStore``, and appends to ``items.jsonl`` via ``RunWriter``.
+
+        Args:
+            item: Raw ``FactCheckItem`` or mapping yielded by a spider.
+            spider: Active Scrapy spider (resolved from ``self.crawler`` if ``None``).
+
+        Returns:
+            Normalized and validated item dictionary.
+
+        Raises:
+            DropItem: If validation fails, pipeline is uninitialized, or item is a duplicate.
+        """
         spider = self._resolve_spider(spider)
         self.counts.items_seen += 1
         try:
@@ -101,6 +143,11 @@ class FactCheckPipeline:
         return payload
 
     def close_spider(self, spider=None):
+        """Close ``RunWriter`` and atomically update ``run.json`` when a spider closes.
+
+        Args:
+            spider: Active Scrapy spider (resolved from ``self.crawler`` if ``None``).
+        """
         spider = self._resolve_spider(spider)
         if not self.writer:
             return

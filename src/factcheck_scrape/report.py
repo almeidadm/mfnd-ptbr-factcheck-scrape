@@ -1,3 +1,5 @@
+"""Run summary reporting over ``data/runs/*/run.json``."""
+
 from __future__ import annotations
 
 import json
@@ -8,6 +10,8 @@ from typing import Any, Dict, List
 
 @dataclass
 class SpiderReport:
+    """Execution summary for a single spider within a run."""
+
     spider: str
     agency_id: str
     agency_name: str
@@ -20,15 +24,18 @@ class SpiderReport:
 
     @property
     def store_rate(self) -> float:
+        """Fraction of seen items stored (``0.0`` when ``items_seen == 0``)."""
         if self.items_seen == 0:
             return 0.0
         return self.items_stored / self.items_seen
 
     @property
     def has_zero_items(self) -> bool:
+        """``True`` when ``items_stored == 0``."""
         return self.items_stored == 0
 
     def to_dict(self) -> Dict[str, Any]:
+        """Serialize the spider report into a dictionary."""
         return {
             "spider": self.spider,
             "agency_id": self.agency_id,
@@ -45,6 +52,8 @@ class SpiderReport:
 
 @dataclass
 class RunReport:
+    """Execution summary for an entire run across all participating spiders."""
+
     run_id: str
     started_at: str
     finished_at: str
@@ -53,6 +62,7 @@ class RunReport:
 
     @property
     def alerts(self) -> List[str]:
+        """Alert messages for any spider that stored zero items."""
         alerts = []
         for spider in self.spiders:
             if spider.has_zero_items:
@@ -63,6 +73,7 @@ class RunReport:
         return alerts
 
     def to_dict(self) -> Dict[str, Any]:
+        """Serialize the run report (including ``alerts``) into a dictionary."""
         return {
             "run_id": self.run_id,
             "started_at": self.started_at,
@@ -74,6 +85,7 @@ class RunReport:
 
 
 def load_run_report(run_path: Path) -> RunReport | None:
+    """Load a ``run.json`` file into a ``RunReport``, or return ``None`` if invalid/missing."""
     if not run_path.exists():
         return None
     try:
@@ -107,6 +119,7 @@ def load_run_report(run_path: Path) -> RunReport | None:
 
 
 def find_latest_runs(data_dir: Path, count: int = 1) -> List[Path]:
+    """Return paths to the ``count`` most recent ``run.json`` files sorted by directory name."""
     runs_dir = data_dir / "runs"
     if not runs_dir.exists():
         return []
@@ -124,6 +137,7 @@ def find_latest_runs(data_dir: Path, count: int = 1) -> List[Path]:
 
 
 def generate_report(data_dir: Path, count: int = 1) -> List[RunReport]:
+    """Load ``RunReport`` objects for the ``count`` most recent runs."""
     reports = []
     for run_path in find_latest_runs(data_dir, count):
         report = load_run_report(run_path)
@@ -133,6 +147,7 @@ def generate_report(data_dir: Path, count: int = 1) -> List[RunReport]:
 
 
 def format_report_text(reports: List[RunReport]) -> str:
+    """Format a list of ``RunReport`` objects as a human-readable text table."""
     if not reports:
         return "No runs found."
 
