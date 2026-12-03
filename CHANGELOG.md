@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 - `AGENTS.md` updated and audited against current repository paths and CLI contracts.
 
 ### Fixed
+- Added `boatos_org` and `e_farsas` cron entries (defaulting to `enabled: false`) to `configs/schedule.yaml` so all 10 active `pt_BR` spiders are covered.
 - Replaced internal `RDP-002`/`RDP-004` references in `src/factcheck_scrape/exporter.py` (`datacard.md`) with public `ADR-0001`, `ADR-0004`, and `docs/COMPLIANCE.md` references.
 - Aligned package version in `pyproject.toml`, `src/factcheck_scrape/__init__.py`, and `uv.lock` to `2.0.0` (matching `CITATION.cff` and `schema_version`).
 - `factcheck-scrape run --spider all` (`src/factcheck_scrape/cli.py`, `src/factcheck_scrape/runner.py`) now forwards `--max-items` and `--ignore-robots` to each spider subprocess.

@@ -36,7 +36,7 @@ Defaults in `build_settings()` (`src/factcheck_scrape/runner.py:71-79`):
 ## 3. Config Files
 
 - [`configs/expectations_v2.yaml`](../../configs/expectations_v2.yaml): `ExpectationSuite` thresholds (`min_body_full_rate: 0.95`, `min_verdict_l2_rate: 0.90`, `min_body_char_count: 300`), `required_not_null`, and per-agency `agency_overrides` (`agencia_lupa`, `e_farsas`).
-- [`configs/schedule.yaml`](../../configs/schedule.yaml): Cron jobs in `America/Sao_Paulo` timezone (currently lists 8 of 10 active spiders, all `enabled: false`).
+- [`configs/schedule.yaml`](../../configs/schedule.yaml): Cron jobs in `America/Sao_Paulo` timezone (lists all 10 active `pt_BR` spiders, all defaulting to `enabled: false`).
 - [`src/factcheck_scrape/verdict_map_v1.json`](../../src/factcheck_scrape/verdict_map_v1.json): Declarative regex rules for `verdict_l2` (`version = "verdict_map_v1.0"`).
 
 ---

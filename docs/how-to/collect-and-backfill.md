@@ -61,7 +61,7 @@ Edit `configs/schedule.yaml` to enable the desired jobs (`enabled: true`) and st
 factcheck-scrape schedule --config configs/schedule.yaml --data-dir data
 ```
 
-> **Note:** `configs/schedule.yaml` currently lists 8 of the 10 active spiders (`boatos_org` and `e_farsas` are omitted), and all jobs default to `enabled: false`.
+> **Note:** `configs/schedule.yaml` lists all 10 active `pt_BR` spiders (staggered 10 minutes apart in `America/Sao_Paulo`), all defaulting to `enabled: false`.
 
 ---
 

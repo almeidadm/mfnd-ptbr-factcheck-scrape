@@ -32,3 +32,11 @@ jobs:
     spider: projeto_comprova
     cron: "10 8 * * *"
     enabled: false
+  - name: boatos_daily
+    spider: boatos_org
+    cron: "20 8 * * *"
+    enabled: false
+  - name: efarsas_daily
+    spider: e_farsas
+    cron: "30 8 * * *"
+    enabled: false
