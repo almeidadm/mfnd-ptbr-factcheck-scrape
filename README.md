@@ -131,7 +131,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, fixture requiremen
 Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff):
 
 ```bibtex
-@software{fact_checking_scrape_v2,
+@software{miranda2026factcheckscrape,
+  author  = {Miranda, Diego de Almeida},
   title   = {mfnd-ptbr-factcheck-scrape: L0 Fact-Checking Collection and Validation Pipeline for MFND-PTBR},
   year    = {2026},
   version = {2.0.0},

@@ -14,5 +14,7 @@ keywords:
   - multimodal-fake-news-detection
   - data-quality
 authors:
-  # [RATIONALE PENDENTE — CONFIRMAR COM AUTOR]: replace handle with full given-names, family-names, affiliation, and ORCID
-  - name: "almeidadm"
+  - family-names: "Miranda"
+    given-names: "Diego de Almeida"
+    affiliation: "Universidade Federal de São Paulo (UNIFESP)"
+    orcid: "https://orcid.org/0000-0001-8456-6965"
