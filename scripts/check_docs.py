@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Iterable
 
@@ -273,6 +274,26 @@ def check_citation(root: Path = REPO_ROOT) -> list[str]:
             not isinstance(kw, str) or not kw.strip() for kw in keywords
         ):
             errors.append("CITATION.cff: 'keywords' must be a non-empty list of strings")
+
+    pyproject_path = root / "pyproject.toml"
+    if pyproject_path.exists():
+        pyproject_data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+        pkg_version = pyproject_data.get("project", {}).get("version")
+        cff_version = data.get("version")
+        if pkg_version and cff_version and pkg_version != cff_version:
+            errors.append(
+                f"CITATION.cff: version ({cff_version!r}) != pyproject.toml ({pkg_version!r})"
+            )
+
+    init_path = root / "src" / "factcheck_scrape" / "__init__.py"
+    if init_path.exists():
+        from factcheck_scrape import __version__ as init_version
+
+        cff_version = data.get("version")
+        if cff_version and init_version != cff_version:
+            errors.append(
+                f"CITATION.cff: version ({cff_version!r}) != __init__.py ({init_version!r})"
+            )
 
     return errors
 

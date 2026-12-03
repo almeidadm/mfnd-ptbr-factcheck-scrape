@@ -97,6 +97,31 @@ def test_citation_passes_and_catches_invalid(tmp_path: Path) -> None:
     assert any("orcid" in e for e in errors)
 
 
+def test_version_alignment_and_citation_drift(tmp_path: Path) -> None:
+    import factcheck_scrape
+
+    assert factcheck_scrape.__version__ == "2.0.0"
+
+    cd = _load_check_docs()
+    (tmp_path / "CITATION.cff").write_text(
+        'cff-version: "1.2.0"\n'
+        'message: "Cite"\n'
+        'title: "Test"\n'
+        "type: software\n"
+        'version: "2.0.0"\n'
+        'date-released: "2026-12-02"\n'
+        "license: MIT\n"
+        'repository-code: "https://github.com/example/repo"\n'
+        "authors:\n"
+        '  - family-names: "Doe"\n'
+        '    given-names: "Jane"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "0.1.0"\n', encoding="utf-8")
+    errors = cd.check_citation(tmp_path)
+    assert any("pyproject.toml" in e for e in errors)
+
+
 def test_co_change_gate_rules() -> None:
     cd = _load_check_docs()
     assert cd.check_co_change(changed_files=["src/factcheck_scrape/cli.py"]) != []

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 - `AGENTS.md` updated and audited against current repository paths and CLI contracts.
 
 ### Fixed
+- Aligned package version in `pyproject.toml`, `src/factcheck_scrape/__init__.py`, and `uv.lock` to `2.0.0` (matching `CITATION.cff` and `schema_version`).
 - `factcheck-scrape run --spider all` (`src/factcheck_scrape/cli.py`, `src/factcheck_scrape/runner.py`) now forwards `--max-items` and `--ignore-robots` to each spider subprocess.
 - `ExpectationSuite` (`src/factcheck_scrape/expectations.py`) now parses and enforces per-agency `agency_overrides` thresholds from `configs/expectations_v2.yaml`.
 
@@ -39,5 +40,3 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 - Dual-tier `export-frame` (`tier=open` vs. `tier=internal`) generating `items.jsonl`, `manifest.json` (SHA-256), and `datacard.md`.
 - SQLite `DedupeStore` v2 supporting `incremental` and `backfill` modes.
 - Support for 10 active `pt_BR` fact-checking agencies (`observador`, `poligrafo`, `publico` declaratively disabled with `enabled = False`).
-
-> **Note:** `pyproject.toml` and `src/factcheck_scrape/__init__.py` still report package version `0.1.0` pending a separate version-alignment PR.
