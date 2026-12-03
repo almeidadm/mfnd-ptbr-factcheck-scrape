@@ -1,3 +1,5 @@
+"""Spider for AFP Checamos (``afp_checamos``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 import json
@@ -37,6 +39,8 @@ AFP_EDITORIAL_PATHS = frozenset(
 
 
 class AfpChecamosSpider(BaseFactCheckSpider):
+    """Crawl AFP Checamos HTML listings and Drupal Views AJAX pagination."""
+
     name = "afp_checamos"
     agency_id = "afp_checamos"
     agency_name = "AFP Checamos"
@@ -52,6 +56,7 @@ class AfpChecamosSpider(BaseFactCheckSpider):
         self._seen_ajax_pages: set[int] = set()
 
     def parse(self, response):
+        """Follow ``/doc.afp.com.`` article links and trigger Drupal AJAX pagination."""
         if response.status == 403:
             self.logger_struct.warning("afp_list_forbidden", url=response.url)
             return
@@ -66,6 +71,7 @@ class AfpChecamosSpider(BaseFactCheckSpider):
                 yield request
 
     def parse_ajax(self, response):
+        """Parse Drupal Views AJAX JSON responses for additional article links."""
         try:
             payload = json.loads(response.text)
         except json.JSONDecodeError:
@@ -92,6 +98,7 @@ class AfpChecamosSpider(BaseFactCheckSpider):
             yield request
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from an AFP Checamos article."""
         jsonld_items = self.extract_jsonld(response)
         claim_review = self.pick_jsonld(jsonld_items, "ClaimReview")
         article = self.pick_jsonld(jsonld_items, "NewsArticle", "Article", "WebPage")

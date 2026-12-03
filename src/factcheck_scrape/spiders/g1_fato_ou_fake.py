@@ -1,3 +1,5 @@
+"""Spider for G1 Fato ou Fake (``g1_fato_ou_fake``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 import re
@@ -10,6 +12,8 @@ VERDICT_PATTERN = re.compile(r"#?(FAKE|FATO|VERDADE)\b", re.IGNORECASE)
 
 
 class G1FatoOuFakeSpider(BaseFactCheckSpider):
+    """Crawl G1 Fato ou Fake via Globo XML sitemaps; ``title_strip_verdict_prefix`` policy."""
+
     name = "g1_fato_ou_fake"
     agency_id = "g1_fato_ou_fake"
     agency_name = "G1 Fato ou Fake"
@@ -19,9 +23,11 @@ class G1FatoOuFakeSpider(BaseFactCheckSpider):
     start_urls = [SITEMAP_INDEX]
 
     def parse(self, response):
+        """Delegate sitemap index responses to ``parse_sitemap()``."""
         yield from self.parse_sitemap(response)
 
     def parse_sitemap(self, response):
+        """Recurse into nested sitemaps or follow ``/fato-ou-fake/`` article URLs."""
         sitemap_links = response.xpath(
             "//*[local-name()='sitemap']/*[local-name()='loc']/text()"
         ).getall()
@@ -35,6 +41,7 @@ class G1FatoOuFakeSpider(BaseFactCheckSpider):
                 yield response.follow(loc, callback=self.parse_article)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from a G1 Fato ou Fake article."""
         jsonld_items = self.extract_jsonld(response)
         article = self.pick_jsonld(jsonld_items, "NewsArticle", "Article", "WebPage")
 

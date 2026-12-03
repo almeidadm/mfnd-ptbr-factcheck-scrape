@@ -1,3 +1,5 @@
+"""Spider for Agência Lupa (``agencia_lupa``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 from .base import BaseFactCheckSpider
@@ -21,6 +23,8 @@ LUPA_BADGE_LABELS = frozenset(
 
 
 class AgenciaLupaSpider(BaseFactCheckSpider):
+    """Crawl Agência Lupa ``/checagem/`` listings using ClaimReview JSON-LD and HTML badges."""
+
     name = "agencia_lupa"
     agency_id = "agencia_lupa"
     agency_name = "Agencia Lupa"
@@ -30,6 +34,7 @@ class AgenciaLupaSpider(BaseFactCheckSpider):
     start_urls = ["https://www.agencialupa.org/checagem/"]
 
     def parse(self, response):
+        """Follow ``/checagem/`` article links and ``rel='next'`` pagination."""
         for href in self._extract_article_links(response):
             yield response.follow(href, callback=self.parse_article)
 
@@ -42,6 +47,7 @@ class AgenciaLupaSpider(BaseFactCheckSpider):
             yield response.follow(next_url, callback=self.parse)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from an Agência Lupa article."""
         jsonld_items = self.extract_jsonld(response)
         claim_review = self.pick_jsonld(jsonld_items, "ClaimReview")
         article = self.pick_jsonld(jsonld_items, "NewsArticle", "Article", "WebPage")

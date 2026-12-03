@@ -36,6 +36,6 @@ Documentation for `mfnd-ptbr-factcheck-scrape` (`factcheck-scrape`) is organized
 - **Docs-as-Code:** Documentation lives alongside source code and must be updated in the same PR as any behavioral change.
 - **Language Policy:** All public repository documentation is written in English.
 - **Roadmap:**
-  - *Phase 1 (current):* Repository-level docs, Diátaxis quadrants, C4 diagrams, MADR ADRs, and compliance alignment.
-  - *Phase 2 (planned):* Topological in-code docstring overhaul (`What` / `Property` / `How-to-use` + contracts).
+  - *Phase 1 (completed):* Repository-level docs, Diátaxis quadrants, C4 diagrams, MADR ADRs, and compliance alignment.
+  - *Phase 2 (completed):* Topological in-code docstring overhaul (`What` / `Property` / `How-to-use` + contracts).
   - *Phase 3 (planned):* Automated CI documentation gates (link checker, schema freshness, co-change checks).

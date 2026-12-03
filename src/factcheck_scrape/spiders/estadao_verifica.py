@@ -1,3 +1,5 @@
+"""Spider for Estadão Verifica (``estadao_verifica``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 from .base import BaseFactCheckSpider
@@ -6,6 +8,8 @@ SITEMAP_INDEX = "https://www.estadao.com.br/arc/outboundfeeds/sitemap-index-by-d
 
 
 class EstadaoVerificaSpider(BaseFactCheckSpider):
+    """Crawl Estadão Verifica via Arc XML sitemaps and ClaimReview JSON-LD."""
+
     name = "estadao_verifica"
     agency_id = "estadao_verifica"
     agency_name = "Estadao Verifica"
@@ -15,6 +19,7 @@ class EstadaoVerificaSpider(BaseFactCheckSpider):
     start_urls = [SITEMAP_INDEX]
 
     def parse(self, response):
+        """Follow daily sitemap links from the Arc sitemap index."""
         sitemap_links = response.xpath(
             "//*[local-name()='sitemap']/*[local-name()='loc']/text()"
         ).getall()
@@ -24,12 +29,14 @@ class EstadaoVerificaSpider(BaseFactCheckSpider):
             yield response.follow(loc, callback=self.parse_sitemap)
 
     def parse_sitemap(self, response):
+        """Filter ``/estadao-verifica/`` URLs and follow each to ``parse_article()``."""
         urls = response.xpath("//*[local-name()='url']/*[local-name()='loc']/text()").getall()
         for loc in urls:
             if "/estadao-verifica/" in loc:
                 yield response.follow(loc, callback=self.parse_article)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from an Estadão Verifica article."""
         jsonld_items = self.extract_jsonld(response)
         claim_review = self.pick_jsonld(jsonld_items, "ClaimReview")
         article = self.pick_jsonld(jsonld_items, "NewsArticle", "Report", "Article", "WebPage")

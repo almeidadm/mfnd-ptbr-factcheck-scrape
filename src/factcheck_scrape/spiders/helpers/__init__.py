@@ -1,3 +1,5 @@
+"""Shared spider helper modules (text, jsonld, claimreview, taxonomy)."""
+
 from .claimreview import (
     extract_author,
     extract_body,

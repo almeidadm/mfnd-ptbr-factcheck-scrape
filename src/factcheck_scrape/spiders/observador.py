@@ -1,3 +1,5 @@
+"""Disabled ``pt_PT`` spider for Observador (``enabled = False``, historical reference)."""
+
 from __future__ import annotations
 
 import json
@@ -27,6 +29,8 @@ OBSERVADOR_BLOCK_MARKERS = (
 
 
 class ObservadorSpider(BaseFactCheckSpider):
+    """Historical ``pt_PT`` spider for Observador (disabled since 2026-11-06)."""
+
     name = "observador"
     agency_id = "observador"
     agency_name = "Observador"
@@ -46,6 +50,7 @@ class ObservadorSpider(BaseFactCheckSpider):
         self._seen_offsets: set[str] = set()
 
     def start_requests(self):
+        """Yield initial listing requests with opt-in Scrapling metadata."""
         for url in self.start_urls:
             yield scrapy.Request(
                 url,
@@ -54,10 +59,12 @@ class ObservadorSpider(BaseFactCheckSpider):
             )
 
     async def start(self):
+        """Async Scrapy 2.13+ entrypoint yielding ``start_requests()``."""
         for request in self.start_requests():
             yield request
 
     def parse(self, response):
+        """Follow ``/factchecks/`` links and WordPress JSON API pagination."""
         if self._is_challenge_page(response):
             self.logger_struct.warning("observador_listing_challenge_page", url=response.url)
             return
@@ -74,6 +81,7 @@ class ObservadorSpider(BaseFactCheckSpider):
             yield from self._schedule_api(response, offset)
 
     def parse_api(self, response):
+        """Parse Observador WordPress grid API JSON responses."""
         if self._is_challenge_page(response):
             self.logger_struct.warning("observador_api_challenge_page", url=response.url)
             return
@@ -108,6 +116,7 @@ class ObservadorSpider(BaseFactCheckSpider):
             yield from self._schedule_api(response, next_offset)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from an Observador article."""
         if self._is_challenge_page(response):
             self.logger_struct.warning(
                 "observador_article_challenge_page",

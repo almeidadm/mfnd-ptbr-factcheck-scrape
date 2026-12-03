@@ -1,3 +1,5 @@
+"""Disabled ``pt_PT`` spider for Público (``enabled = False``, historical reference)."""
+
 from __future__ import annotations
 
 import re
@@ -30,6 +32,8 @@ ARTICLE_URL_RE = re.compile(r"https://www\.publico\.pt/\d{4}/\d{2}/\d{2}/")
 
 
 class PublicoSpider(BaseFactCheckSpider):
+    """Historical ``pt_PT`` spider for Público Prova dos Factos (disabled since 2026-11-06)."""
+
     name = "publico"
     agency_id = "publico"
     agency_name = "Publico"
@@ -47,13 +51,16 @@ class PublicoSpider(BaseFactCheckSpider):
     }
 
     def start_requests(self):
+        """Yield initial hub request with opt-in Scrapling metadata."""
         for url in self.start_urls:
             yield scrapy.Request(url, callback=self.parse, meta=self._scrapling_meta())
 
     def parse(self, response):
+        """Delegate hub listing responses to ``parse_listing()``."""
         yield from self.parse_listing(response)
 
     def parse_listing(self, response):
+        """Extract unique article URLs from the Prova dos Factos hub."""
         seen: set[str] = set()
         for href in response.css("a::attr(href)").getall():
             absolute = urljoin(response.url, href)
@@ -81,6 +88,7 @@ class PublicoSpider(BaseFactCheckSpider):
         }
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from a Público article."""
         if "/newsletter/" in response.url:
             return
 

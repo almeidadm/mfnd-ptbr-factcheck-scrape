@@ -1,3 +1,5 @@
+"""Spider for Boatos.org (``boatos_org``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 import re
@@ -9,6 +11,8 @@ from .base import BaseFactCheckSpider
 
 
 class BoatosOrgSpider(BaseFactCheckSpider):
+    """Crawl Boatos.org annual XML sitemaps (2013–present); ``title_strip_boato`` policy."""
+
     name = "boatos_org"
     agency_id = "boatos_org"
     agency_name = "Boatos.org"
@@ -21,15 +25,18 @@ class BoatosOrgSpider(BaseFactCheckSpider):
         self.min_year = int(min_year) if min_year is not None else 2013
 
     def start_requests(self):
+        """Yield annual sitemap requests from ``self.min_year`` through the current year."""
         current_year = datetime.now().year
         for year in range(self.min_year, current_year + 1):
             url = f"https://www.boatos.org/sitemap-posttype-post.{year}.xml"
             yield scrapy.Request(url, callback=self.parse_sitemap)
 
     def parse(self, response):
+        """Delegate sitemap responses to ``parse_sitemap()``."""
         yield from self.parse_sitemap(response)
 
     def parse_sitemap(self, response):
+        """Recurse into nested sitemaps or follow article URLs to ``parse_article()``."""
         sitemap_links = response.xpath(
             "//*[local-name()='sitemap']/*[local-name()='loc']/text()"
         ).getall()
@@ -42,6 +49,7 @@ class BoatosOrgSpider(BaseFactCheckSpider):
             yield response.follow(loc, callback=self.parse_article)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from a Boatos.org article."""
         jsonld_items = self.extract_jsonld(response)
         article = self.pick_jsonld(jsonld_items, "NewsArticle", "Article", "WebPage")
 

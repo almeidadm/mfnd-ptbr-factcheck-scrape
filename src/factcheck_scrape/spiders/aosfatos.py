@@ -1,3 +1,5 @@
+"""Spider for Aos Fatos (``aos_fatos``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 from urllib.parse import parse_qs, urlsplit
@@ -6,6 +8,8 @@ from .base import BaseFactCheckSpider
 
 
 class AosFatosSpider(BaseFactCheckSpider):
+    """Crawl Aos Fatos ``?formato=checagem`` listings with ClaimReview JSON-LD."""
+
     name = "aos_fatos"
     agency_id = "aos_fatos"
     agency_name = "Aos Fatos"
@@ -16,6 +20,7 @@ class AosFatosSpider(BaseFactCheckSpider):
     start_urls = ["https://www.aosfatos.org/noticias/?formato=checagem"]
 
     def parse(self, response):
+        """Follow ``/noticias/`` article links and ``page=`` pagination."""
         for href in self._extract_article_links(response):
             yield response.follow(href, callback=self.parse_article)
 
@@ -24,6 +29,7 @@ class AosFatosSpider(BaseFactCheckSpider):
             yield response.follow(next_url, callback=self.parse)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from an Aos Fatos article."""
         jsonld_items = self.extract_jsonld(response)
         claim_review = self.pick_jsonld(jsonld_items, "ClaimReview")
         article = self.pick_jsonld(jsonld_items, "NewsArticle", "Article", "Review")

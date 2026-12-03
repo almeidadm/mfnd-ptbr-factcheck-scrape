@@ -1,3 +1,5 @@
+"""Spider for Projeto Comprova (``projeto_comprova``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 import re
@@ -8,6 +10,8 @@ PAGE_RE = re.compile(r"/page/(\d+)/")
 
 
 class ProjetoComprovaSpider(BaseFactCheckSpider):
+    """Crawl Projeto Comprova ``?filter=verificacao`` listings with ClaimReview JSON-LD."""
+
     name = "projeto_comprova"
     agency_id = "projeto_comprova"
     agency_name = "Projeto Comprova"
@@ -17,6 +21,7 @@ class ProjetoComprovaSpider(BaseFactCheckSpider):
     start_urls = ["https://projetocomprova.com.br/?filter=verificacao"]
 
     def parse(self, response):
+        """Follow ``/publica`` article links and ``.pagination`` links."""
         for href in self._extract_article_links(response):
             yield response.follow(href, callback=self.parse_article)
 
@@ -25,6 +30,7 @@ class ProjetoComprovaSpider(BaseFactCheckSpider):
             yield response.follow(next_url, callback=self.parse)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from a Projeto Comprova article."""
         jsonld_items = self.extract_jsonld(response)
         claim_review = self.pick_jsonld(jsonld_items, "ClaimReview")
         article = self.pick_jsonld(jsonld_items, "NewsArticle", "Article", "WebPage")

@@ -1,3 +1,5 @@
+"""Spider registry for 10 active ``pt_BR`` and 3 disabled ``pt_PT`` fact-checking agencies."""
+
 from .afp_checamos import AfpChecamosSpider
 from .agencia_lupa import AgenciaLupaSpider
 from .aosfatos import AosFatosSpider

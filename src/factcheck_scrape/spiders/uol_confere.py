@@ -1,3 +1,5 @@
+"""Spider for UOL Confere (``uol_confere``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 import html
@@ -62,6 +64,8 @@ UOL_AJAX_HEADERS = {
 
 
 class UolConfereSpider(BaseFactCheckSpider):
+    """Crawl UOL Confere via HTML listing, Service JSON pagination, and sitemap fallback."""
+
     name = "uol_confere"
     agency_id = "uol_confere"
     agency_name = "UOL Confere"
@@ -84,6 +88,7 @@ class UolConfereSpider(BaseFactCheckSpider):
         self._page_count = 0
 
     def parse(self, response):
+        """Follow ``/confere/`` article links, Service JSON pages, or fallback sitemaps."""
         if response.status == 403:
             if not response.meta.get("retry_with_headers"):
                 yield response.request.replace(
@@ -114,6 +119,7 @@ class UolConfereSpider(BaseFactCheckSpider):
             yield from self._paginate(payload, response)
 
     def parse_sitemap(self, response):
+        """Extract ``/confere/`` URLs from UOL news sitemaps."""
         if response.status == 403:
             if not response.meta.get("retry_with_headers"):
                 yield response.request.replace(
@@ -176,6 +182,7 @@ class UolConfereSpider(BaseFactCheckSpider):
             yield from self._paginate(next_payload, response)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from a UOL Confere article."""
         jsonld_items = self.extract_jsonld(response)
         claim_review = self.pick_jsonld(jsonld_items, "ClaimReview")
         news = self.pick_jsonld(jsonld_items, "NewsArticle", "Article", "WebPage")

@@ -1,3 +1,5 @@
+"""Disabled ``pt_PT`` spider for Polígrafo (``enabled = False``, historical reference)."""
+
 from __future__ import annotations
 
 import re
@@ -25,6 +27,8 @@ POLIGRAFO_USER_AGENT = (
 
 
 class PoligrafoSpider(BaseFactCheckSpider):
+    """Historical ``pt_PT`` spider for Polígrafo (disabled since 2026-11-06)."""
+
     name = "poligrafo"
     agency_id = "poligrafo"
     agency_name = "Poligrafo"
@@ -34,6 +38,7 @@ class PoligrafoSpider(BaseFactCheckSpider):
     custom_settings = {"USER_AGENT": POLIGRAFO_USER_AGENT}
 
     def parse(self, response):
+        """Follow ``/fact-check/`` links and Elementor pagination."""
         for href in self._extract_article_links(response):
             yield response.follow(href, callback=self.parse_article)
 
@@ -46,6 +51,7 @@ class PoligrafoSpider(BaseFactCheckSpider):
             yield response.follow(next_url, callback=self.parse)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from a Polígrafo article."""
         title = self.meta_first(
             response,
             "meta[property='og:title']::attr(content)",

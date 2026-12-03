@@ -1,3 +1,5 @@
+"""Spider for E-farsas (``e_farsas``, ``pt_BR``)."""
+
 from __future__ import annotations
 
 from .base import BaseFactCheckSpider
@@ -6,6 +8,8 @@ VERDICT_TERMS = {"Falso", "Verdadeiro", "Impreciso", "Errado", "Verdade, mas"}
 
 
 class EFarsasSpider(BaseFactCheckSpider):
+    """Crawl E-farsas HTML listings; ``no_distinct_claim`` policy."""
+
     name = "e_farsas"
     agency_id = "e_farsas"
     agency_name = "E-farsas"
@@ -15,6 +19,7 @@ class EFarsasSpider(BaseFactCheckSpider):
     start_urls = ["https://www.e-farsas.com/"]
 
     def parse(self, response):
+        """Follow article links and ``Seguinte`` / ``/page/`` pagination."""
         for href in self._extract_article_links(response):
             yield response.follow(href, callback=self.parse_article)
 
@@ -30,6 +35,7 @@ class EFarsasSpider(BaseFactCheckSpider):
             yield response.follow(next_url, callback=self.parse)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from an E-farsas article."""
         jsonld_items = self.extract_jsonld(response)
         article = self.pick_jsonld(jsonld_items, "ClaimReview", "NewsArticle", "Article", "WebPage")
 

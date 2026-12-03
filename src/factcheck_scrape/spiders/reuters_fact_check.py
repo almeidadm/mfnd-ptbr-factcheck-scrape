@@ -1,3 +1,5 @@
+"""Spider for Reuters Fact Check pt-BR (``reuters_fact_check``, ``agency_id='reuters'``)."""
+
 from __future__ import annotations
 
 import json
@@ -29,6 +31,8 @@ REUTERS_BLOCK_MARKERS = (
 
 
 class ReutersFactCheckSpider(BaseFactCheckSpider):
+    """Crawl Reuters Fact Check pt-BR via HTML + PF API with opt-in Scrapling fallback."""
+
     name = "reuters_fact_check"
     agency_id = "reuters"
     agency_name = "Reuters Fact Check"
@@ -58,6 +62,7 @@ class ReutersFactCheckSpider(BaseFactCheckSpider):
         self._seen_offsets: set[int] = set()
 
     def start_requests(self):
+        """Yield initial listing requests with opt-in Scrapling metadata."""
         for url in self.start_urls:
             yield scrapy.Request(
                 url,
@@ -66,10 +71,12 @@ class ReutersFactCheckSpider(BaseFactCheckSpider):
             )
 
     async def start(self):
+        """Async Scrapy 2.13+ entrypoint yielding ``start_requests()``."""
         for request in self.start_requests():
             yield request
 
     def parse(self, response):
+        """Follow article links from HTML listing and request PF API pagination."""
         if self._is_blocked_response(response):
             self.logger_struct.warning(
                 "reuters_listing_blocked",
@@ -88,6 +95,7 @@ class ReutersFactCheckSpider(BaseFactCheckSpider):
         yield from self._schedule_api(response, 0)
 
     def parse_api(self, response):
+        """Parse Reuters PF JSON API pages and follow article URLs."""
         if self._is_blocked_response(response):
             self.logger_struct.warning(
                 "reuters_api_blocked",
@@ -120,6 +128,7 @@ class ReutersFactCheckSpider(BaseFactCheckSpider):
             yield from self._schedule_api(response, next_offset)
 
     def parse_article(self, response):
+        """Extract a ``FactCheckItem`` v2.0.0 record from a Reuters Fact Check article."""
         if self._is_blocked_response(response):
             self.logger_struct.warning(
                 "reuters_article_blocked",
