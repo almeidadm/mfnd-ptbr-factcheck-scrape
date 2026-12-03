@@ -20,7 +20,7 @@ Executed by `factcheck-scrape validate [--strict]`:
 | 8 | `expect_body_completeness` | `error` | Fraction of items with `body_char_count >= min_body_char_count` (`300`) must be `>= min_body_full_rate` (`0.95`) |
 | 9 | `expect_verdict_completeness` | `error` | Fraction of items with non-empty `verdict_l2` must be `>= min_verdict_l2_rate` (`0.90`) |
 
-> **Known Config Discrepancy:** `configs/expectations_v2.yaml` defines `agency_overrides` for `agencia_lupa` and `e_farsas` (`min_verdict_l2_rate: 0.80`), but `ExpectationSuite.__init__` (`src/factcheck_scrape/expectations.py:99-123`) does not currently read `agency_overrides`.
+`ExpectationSuite` enforces per-agency thresholds from `agency_overrides` in `configs/expectations_v2.yaml` (`agencia_lupa` and `e_farsas` use `min_verdict_l2_rate: 0.80`), falling back to global thresholds when no overrides are configured.
 
 ---
 

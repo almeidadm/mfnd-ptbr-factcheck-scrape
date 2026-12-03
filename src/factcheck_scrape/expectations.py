@@ -142,6 +142,44 @@ class ExpectationSuite:
                 ],
             )
         )
+        raw_overrides = cfg.get("agency_overrides") or {}
+        self.agency_overrides: dict[str, dict[str, float | int]] = {}
+        for agency, ov in raw_overrides.items():
+            if not isinstance(ov, dict):
+                continue
+            parsed_ov: dict[str, float | int] = {}
+            if "min_body_full_rate" in ov:
+                parsed_ov["min_body_full_rate"] = float(ov["min_body_full_rate"])
+            if "min_verdict_l2_rate" in ov:
+                parsed_ov["min_verdict_l2_rate"] = float(ov["min_verdict_l2_rate"])
+            if "min_body_char_count" in ov:
+                parsed_ov["min_body_char_count"] = int(ov["min_body_char_count"])
+            if parsed_ov:
+                self.agency_overrides[str(agency)] = parsed_ov
+
+    def get_threshold(self, agency_id: str | None, key: str) -> float | int:
+        """Return the effective threshold ``key`` for ``agency_id`` (override or global).
+
+        Args:
+            agency_id: Agency identifier (e.g., ``"agencia_lupa"``) or ``None``.
+            key: Threshold attribute name (e.g., ``"min_verdict_l2_rate"``).
+
+        Returns:
+            Agency-specific override if configured, otherwise the suite default.
+
+        Examples:
+            >>> ov = {"e_farsas": {"min_verdict_l2_rate": 0.8}}
+            >>> suite = ExpectationSuite({"agency_overrides": ov})
+            >>> suite.get_threshold("e_farsas", "min_verdict_l2_rate")
+            0.8
+            >>> suite.get_threshold("other", "min_verdict_l2_rate")
+            0.9
+        """
+        if agency_id and agency_id in self.agency_overrides:
+            ov = self.agency_overrides[agency_id]
+            if key in ov:
+                return ov[key]
+        return getattr(self, key)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> ExpectationSuite:
@@ -344,34 +382,115 @@ class ExpectationSuite:
         )
 
     def _expect_body_completeness(self, items: list[dict[str, Any]]) -> ExpectationResult:
-        short = sum(
-            1 for item in items if int(item.get("body_char_count") or 0) < self.min_body_char_count
-        )
-        rate = 1.0 - (short / len(items)) if items else 1.0
-        ok = rate >= self.min_body_full_rate
-        details = [] if ok else [f"body_full_rate={rate:.2%} < {self.min_body_full_rate:.0%}"]
+        if not items:
+            return ExpectationResult(
+                name="expect_body_completeness",
+                success=True,
+                severity="error",
+                evaluated_count=0,
+                unexpected_count=0,
+                unexpected_percent=0.0,
+                details=[],
+            )
+        if not self.agency_overrides:
+            short = sum(
+                1
+                for item in items
+                if int(item.get("body_char_count") or 0) < self.min_body_char_count
+            )
+            rate = 1.0 - (short / len(items))
+            ok = rate >= self.min_body_full_rate
+            details = (
+                [] if ok else [f"body_full_rate={rate:.2%} < {self.min_body_full_rate:.0%}"]
+            )
+            return ExpectationResult(
+                name="expect_body_completeness",
+                success=ok,
+                severity="error",
+                evaluated_count=len(items),
+                unexpected_count=short,
+                unexpected_percent=self._pct(short, len(items)),
+                details=details,
+            )
+
+        by_agency: dict[str, list[dict[str, Any]]] = {}
+        for item in items:
+            key = str(item.get("agency_id") or item.get("spider") or "unknown")
+            by_agency.setdefault(key, []).append(item)
+
+        short_total = 0
+        details: list[str] = []
+        for agency_key in sorted(by_agency):
+            group = by_agency[agency_key]
+            min_chars = int(self.get_threshold(agency_key, "min_body_char_count"))
+            min_rate = float(self.get_threshold(agency_key, "min_body_full_rate"))
+            short = sum(1 for it in group if int(it.get("body_char_count") or 0) < min_chars)
+            short_total += short
+            rate = 1.0 - (short / len(group))
+            if rate < min_rate:
+                details.append(f"{agency_key}: body_full_rate={rate:.2%} < {min_rate:.0%}")
+
         return ExpectationResult(
             name="expect_body_completeness",
-            success=ok,
+            success=len(details) == 0,
             severity="error",
             evaluated_count=len(items),
-            unexpected_count=short,
-            unexpected_percent=self._pct(short, len(items)),
+            unexpected_count=short_total,
+            unexpected_percent=self._pct(short_total, len(items)),
             details=details,
         )
 
     def _expect_verdict_completeness(self, items: list[dict[str, Any]]) -> ExpectationResult:
-        missing = sum(1 for item in items if not item.get("verdict_l2"))
-        rate = 1.0 - (missing / len(items)) if items else 1.0
-        ok = rate >= self.min_verdict_l2_rate
-        details = [] if ok else [f"verdict_l2_rate={rate:.2%} < {self.min_verdict_l2_rate:.0%}"]
+        if not items:
+            return ExpectationResult(
+                name="expect_verdict_completeness",
+                success=True,
+                severity="error",
+                evaluated_count=0,
+                unexpected_count=0,
+                unexpected_percent=0.0,
+                details=[],
+            )
+        if not self.agency_overrides:
+            missing = sum(1 for item in items if not item.get("verdict_l2"))
+            rate = 1.0 - (missing / len(items))
+            ok = rate >= self.min_verdict_l2_rate
+            details = (
+                [] if ok else [f"verdict_l2_rate={rate:.2%} < {self.min_verdict_l2_rate:.0%}"]
+            )
+            return ExpectationResult(
+                name="expect_verdict_completeness",
+                success=ok,
+                severity="error",
+                evaluated_count=len(items),
+                unexpected_count=missing,
+                unexpected_percent=self._pct(missing, len(items)),
+                details=details,
+            )
+
+        by_agency: dict[str, list[dict[str, Any]]] = {}
+        for item in items:
+            key = str(item.get("agency_id") or item.get("spider") or "unknown")
+            by_agency.setdefault(key, []).append(item)
+
+        missing_total = 0
+        details: list[str] = []
+        for agency_key in sorted(by_agency):
+            group = by_agency[agency_key]
+            min_rate = float(self.get_threshold(agency_key, "min_verdict_l2_rate"))
+            missing = sum(1 for it in group if not it.get("verdict_l2"))
+            missing_total += missing
+            rate = 1.0 - (missing / len(group))
+            if rate < min_rate:
+                details.append(f"{agency_key}: verdict_l2_rate={rate:.2%} < {min_rate:.0%}")
+
         return ExpectationResult(
             name="expect_verdict_completeness",
-            success=ok,
+            success=len(details) == 0,
             severity="error",
             evaluated_count=len(items),
-            unexpected_count=missing,
-            unexpected_percent=self._pct(missing, len(items)),
+            unexpected_count=missing_total,
+            unexpected_percent=self._pct(missing_total, len(items)),
             details=details,
         )
 

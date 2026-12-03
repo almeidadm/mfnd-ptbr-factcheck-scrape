@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 - `CONTRIBUTING.md`, `CHANGELOG.md`, and `CITATION.cff`.
 - `AGENTS.md` updated and audited against current repository paths and CLI contracts.
 
+### Fixed
+- `ExpectationSuite` (`src/factcheck_scrape/expectations.py`) now parses and enforces per-agency `agency_overrides` thresholds from `configs/expectations_v2.yaml`.
+
 ### Changed
 - Rewrote `README.md` and `docs/COMPLIANCE.md` in English to match public repository language standards.
 - Replaced legacy `docs/spiders.md` with v2.0.0 `docs/reference/spiders.md`.

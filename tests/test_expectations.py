@@ -103,3 +103,62 @@ def test_expectation_suite_on_all_10_active_spider_fixtures() -> None:
     )
     report = suite.evaluate(items)
     assert report.success is True, report.format_text()
+
+
+def _make_batch(agency_id: str, total: int, filled_verdicts: int) -> list[dict]:
+    batch = []
+    for idx in range(total):
+        item = _valid_item(idx + 1)
+        item["item_id"] = f"{agency_id}-{idx}"
+        item["agency_id"] = agency_id
+        item["spider"] = agency_id
+        item["canonical_url"] = f"https://example.com/{agency_id}/{idx}"
+        if idx >= filled_verdicts:
+            item["verdict_l2"] = None
+            item["verdict_source_status"] = "missing"
+        batch.append(item)
+    return batch
+
+
+def test_agency_overrides_from_yaml_enforced() -> None:
+    suite = ExpectationSuite.from_yaml("configs/expectations_v2.yaml")
+    assert suite.get_threshold("agencia_lupa", "min_verdict_l2_rate") == 0.80
+    assert suite.get_threshold("e_farsas", "min_verdict_l2_rate") == 0.80
+    assert suite.get_threshold("afp_checamos", "min_verdict_l2_rate") == 0.90
+
+    # agencia_lupa at 80% passes, 70% fails
+    assert suite.evaluate(_make_batch("agencia_lupa", 10, 8)).success is True
+    fail_lupa = suite.evaluate(_make_batch("agencia_lupa", 10, 7))
+    assert fail_lupa.success is False
+    verdict_res = next(r for r in fail_lupa.results if r.name == "expect_verdict_completeness")
+    assert any("agencia_lupa" in d for d in verdict_res.details)
+
+    # afp_checamos at 80% fails default 0.90 even alongside agencia_lupa at 80%
+    mixed_fail = suite.evaluate(
+        _make_batch("agencia_lupa", 10, 8) + _make_batch("afp_checamos", 10, 8)
+    )
+    assert mixed_fail.success is False
+
+    # mixed batch with agencia_lupa 80% + afp_checamos 90% passes
+    mixed_ok = suite.evaluate(
+        _make_batch("agencia_lupa", 10, 8) + _make_batch("afp_checamos", 10, 9)
+    )
+    assert mixed_ok.success is True
+
+
+def test_agency_overrides_body_completeness() -> None:
+    suite = ExpectationSuite(
+        {
+            "thresholds": {"min_body_full_rate": 0.95, "min_body_char_count": 300},
+            "agency_overrides": {
+                "e_farsas": {"min_body_full_rate": 0.50, "min_body_char_count": 10}
+            },
+        }
+    )
+    items = _make_batch("e_farsas", 2, 2)
+    items[0]["body_full"] = "short"
+    items[0]["body_char_count"] = 5
+    items[1]["body_full"] = "long enough body"
+    items[1]["body_char_count"] = 16
+    report = suite.evaluate(items)
+    assert report.success is True
