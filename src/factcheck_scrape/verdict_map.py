@@ -1,4 +1,9 @@
-"""Declarative mapping from raw agency ratings/verdicts to 4-level L2 scale."""
+"""Declarative mapping from raw agency ratings/verdicts to the 4-level L2 scale.
+
+Rules are loaded lazily from ``verdict_map_v1.json`` (``VERDICT_MAPPING_VERSION``),
+compiled once, and cached in ``_COMPILED_RULES``. Rules are evaluated top-to-bottom so
+negation phrases and mixed labels take precedence over bare ``falso``/``verdadeiro``.
+"""
 
 from __future__ import annotations
 
@@ -40,7 +45,30 @@ def _load_rules() -> list[tuple[str, tuple[re.Pattern[str], ...]]]:
 
 
 def map_rating_to_verdict_l2(rating_raw: Optional[str]) -> Optional[str]:
-    """Map a raw agency rating/verdict string to the 4-level L2 scale."""
+    """Map a raw agency rating/verdict string to the 4-level ``verdict_l2`` scale.
+
+    Strips Unicode combining accents, lowercases, removes non-word/non-comma punctuation,
+    and returns the first matching ``verdict_l2`` label from ``verdict_map_v1.json``.
+
+    Args:
+        rating_raw: Raw rating or verdict string from an agency.
+
+    Returns:
+        One of ``"verdadeiro"``, ``"enganoso_misto"``, ``"falso"``, ``"nei"``, or
+        ``None`` if ``rating_raw`` is falsy, normalizes to empty, or matches no rule.
+
+    Examples:
+        >>> map_rating_to_verdict_l2("Não é verdade")
+        'falso'
+        >>> map_rating_to_verdict_l2("Verdade, mas")
+        'enganoso_misto'
+        >>> map_rating_to_verdict_l2("Insustentável")
+        'nei'
+        >>> map_rating_to_verdict_l2("Verdadeiro")
+        'verdadeiro'
+        >>> map_rating_to_verdict_l2("desconhecido") is None
+        True
+    """
     if not rating_raw:
         return None
     normalized = _normalize_rating(str(rating_raw))

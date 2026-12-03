@@ -1,3 +1,5 @@
+"""Structured JSON logging configuration via ``structlog`` and stdlib logging."""
+
 from __future__ import annotations
 
 import logging
@@ -7,6 +9,19 @@ import structlog
 
 
 def configure_logging(run_id: str, log_dir: Path, level: str = "INFO") -> None:
+    """Configure JSON-formatted stream and file logging for a pipeline run.
+
+    Side effects:
+        Creates ``log_dir`` if missing, clears all existing handlers on the root
+        stdlib logger, attaches stream + file (``<log_dir>/<run_id>.log``) handlers,
+        reconfigures ``structlog`` with ``cache_logger_on_first_use=True``, and sets
+        ``scrapy`` and ``twisted`` logger levels to ``level.upper()``.
+
+    Args:
+        run_id: Run identifier used as the log filename stem.
+        log_dir: Directory where ``<run_id>.log`` is written.
+        level: Logging level name (default: ``"INFO"``).
+    """
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"{run_id}.log"
 
@@ -48,4 +63,12 @@ def configure_logging(run_id: str, log_dir: Path, level: str = "INFO") -> None:
 
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
+    """Return a ``structlog`` bound logger instance.
+
+    Args:
+        name: Optional logger name.
+
+    Returns:
+        Configured ``structlog.stdlib.BoundLogger``.
+    """
     return structlog.get_logger(name)
